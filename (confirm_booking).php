@@ -1,13 +1,9 @@
 <?php
-   require '(send_mail).php';
-
-   $connection = mysqli_connect('localhost', 'root', '', 'book_db');
-   if (!$connection) {
-      die('Connection failed: ' . mysqli_connect_error());
-   }
+   require_once __DIR__ . '/db_connect.php';
+   require_once __DIR__ . '/(send_mail).php';
 
    $currencySymbol = '$';
-   $multiplyByGuests = true; 
+   $multiplyByGuests = true;
    $defaultPrice = 119.08;
    $packagePrices = [
       'Qiddiya City' => 121.00,
@@ -47,55 +43,79 @@
       return $perGuest ? ($unit * $guests) : $unit;
    }
 
-   if ($token === '') {
+   $connection = get_db_connection();
+
+   if (!$connection) {
+      $errorMsg = 'Database connection is currently unavailable. Please try again shortly.';
+   } elseif ($token === '') {
       $errorMsg = 'No confirmation token provided.';
    } else {
-      $safeToken = mysqli_real_escape_string($connection, $token);
-      $query = mysqli_query($connection, "SELECT * FROM book_form WHERE token = '$safeToken' LIMIT 1");
+      try {
+         $stmt = $connection->prepare('SELECT * FROM book_form WHERE token = ? LIMIT 1');
+         $stmt->bind_param('s', $token);
+         $stmt->execute();
+         $result = $stmt->get_result();
+         $booking = $result ? $result->fetch_assoc() : null;
+         $stmt->close();
 
-      if (!$query || mysqli_num_rows($query) === 0) {
-         $errorMsg = 'Invalid or expired confirmation link.';
-      } else {
-         $booking = mysqli_fetch_assoc($query);
-         $amount = computeBookingAmount($booking, $packagePrices, $defaultPrice, $multiplyByGuests);
-         $paidAmountFormatted = $currencySymbol . number_format($amount, 2);
+         if (!$booking) {
+            $errorMsg = 'Invalid or expired confirmation link.';
+         } else {
+            $amount = computeBookingAmount($booking, $packagePrices, $defaultPrice, $multiplyByGuests);
+            $paidAmountFormatted = $currencySymbol . number_format($amount, 2);
 
-         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['pay_now'])) {
-            $chosenMethod = trim($_POST['payment_method'] ?? '');
-            if (!in_array($chosenMethod, $allowedMethods, true)) {
-               $errorMsg = 'Please select a valid payment method.';
-            } else {
-               $paidMethod = $chosenMethod;
-               $bookingId = (int)$booking['id'];
+            if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['pay_now'])) {
+               $chosenMethod = trim($_POST['payment_method'] ?? '');
+               if (!in_array($chosenMethod, $allowedMethods, true)) {
+                  $errorMsg = 'Please select a valid payment method.';
+               } else {
+                  $paidMethod = $chosenMethod;
+                  $bookingId = (int)$booking['id'];
 
-               if (strtolower($booking['status'] ?? '') !== 'confirmed') {
-                  mysqli_query($connection, "UPDATE book_form SET status = 'Confirmed' WHERE id = $bookingId");
-                  $booking['status'] = 'Confirmed';
+                  if (strtolower($booking['status'] ?? '') !== 'confirmed') {
+                     $upd = $connection->prepare("UPDATE book_form SET status = 'Confirmed' WHERE id = ?");
+                     $upd->bind_param('i', $bookingId);
+                     $upd->execute();
+                     $upd->close();
+                     $booking['status'] = 'Confirmed';
+                  }
+
+                  $departureAirportDisplay = htmlspecialchars($booking['departure_airport'] ?? 'Not specified', ENT_QUOTES, 'UTF-8');
+                  $safeName = htmlspecialchars($booking['name'] ?? '', ENT_QUOTES, 'UTF-8');
+                  $safeLocation = htmlspecialchars($booking['location'] ?? '', ENT_QUOTES, 'UTF-8');
+                  $safeMethod = htmlspecialchars($paidMethod, ENT_QUOTES, 'UTF-8');
+                  $safeAmount = htmlspecialchars($paidAmountFormatted, ENT_QUOTES, 'UTF-8');
+                  $safeAirline = htmlspecialchars($booking['airline'] ?? '', ENT_QUOTES, 'UTF-8');
+                  $safeArrivals = htmlspecialchars($booking['arrivals'] ?? '', ENT_QUOTES, 'UTF-8');
+                  $safeLeaving = htmlspecialchars($booking['leaving'] ?? '', ENT_QUOTES, 'UTF-8');
+
+                  $subject = "Payment & Booking Confirmed - Aban's Saudi Odyssey";
+                  $body = "
+                     <div style='font-family:Poppins,Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #222;padding:24px;'>
+                        <h2 style='color:#8e44ad;'>Payment Completed, {$safeName}!</h2>
+                        <p>Your booking for <strong>Aban’s Saudi Odyssey</strong> is now <strong>Confirmed</strong>.</p>
+                        <table style='width:100%;border-collapse:collapse;margin:16px 0;'>
+                           <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Destination</strong></td><td style='padding:8px;border:1px solid #ddd;'>{$safeLocation}</td></tr>
+                           <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Payment Method</strong></td><td style='padding:8px;border:1px solid #ddd;'>{$safeMethod} (Simulated)</td></tr>
+                           <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Amount Paid</strong></td><td style='padding:8px;border:1px solid #ddd;'>{$safeAmount}</td></tr>
+                           <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Airline</strong></td><td style='padding:8px;border:1px solid #ddd;'>{$safeAirline}</td></tr>
+                           <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Departure Airport</strong></td><td style='padding:8px;border:1px solid #ddd;'>{$departureAirportDisplay}</td></tr>
+                           <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Dates</strong></td><td style='padding:8px;border:1px solid #ddd;'>{$safeArrivals} to {$safeLeaving}</td></tr>
+                        </table>
+                     </div>
+                  ";
+
+                  $mailErr = '';
+                  sendOdysseyEmail($booking['email'], $booking['name'], $subject, $body, $mailErr);
+                  $paymentSuccess = true;
                }
-
-               $departureAirportDisplay = htmlspecialchars($booking['departure_airport'] ?? 'Not specified');
-
-               $subject = "Payment & Booking Confirmed - Aban's Saudi Odyssey";
-               $body = "
-                  <div style='font-family:Poppins,Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #222;padding:24px;'>
-                     <h2 style='color:#8e44ad;'>Payment Completed, " . htmlspecialchars($booking['name']) . "!</h2>
-                     <p>Your booking for <strong>Aban’s Saudi Odyssey</strong> is now <strong>Confirmed</strong>.</p>
-                     <table style='width:100%;border-collapse:collapse;margin:16px 0;'>
-                        <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Destination</strong></td><td style='padding:8px;border:1px solid #ddd;'>" . htmlspecialchars($booking['location']) . "</td></tr>
-                        <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Payment Method</strong></td><td style='padding:8px;border:1px solid #ddd;'>" . htmlspecialchars($paidMethod) . " (Simulated)</td></tr>
-                        <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Amount Paid</strong></td><td style='padding:8px;border:1px solid #ddd;'>" . htmlspecialchars($paidAmountFormatted) . "</td></tr>
-                        <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Airline</strong></td><td style='padding:8px;border:1px solid #ddd;'>" . htmlspecialchars($booking['airline']) . "</td></tr>
-                        <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Departure Airport</strong></td><td style='padding:8px;border:1px solid #ddd;'>" . $departureAirportDisplay . "</td></tr>
-                        <tr><td style='padding:8px;border:1px solid #ddd;'><strong>Dates</strong></td><td style='padding:8px;border:1px solid #ddd;'>" . htmlspecialchars($booking['arrivals']) . " to " . htmlspecialchars($booking['leaving']) . "</td></tr>
-                     </table>
-                  </div>
-               ";
-
-               $mailErr = '';
-               sendOdysseyEmail($booking['email'], $booking['name'], $subject, $body, $mailErr);
-               $paymentSuccess = true;
             }
          }
+      } catch (mysqli_sql_exception $e) {
+         error_log('confirm_booking DB error: ' . $e->getMessage());
+         $errorMsg = 'Unable to process booking confirmation right now. Please try again.';
+      } finally {
+         $connection->close();
       }
    }
 ?>
@@ -127,16 +147,16 @@
       <h1>Booking Checkout</h1>
 
       <?php if ($errorMsg !== ''): ?>
-         <div class="err"><?= htmlspecialchars($errorMsg) ?></div>
+         <div class="err"><?= htmlspecialchars($errorMsg, ENT_QUOTES, 'UTF-8') ?></div>
       <?php elseif ($paymentSuccess && $booking): ?>
          <div class="paid-banner">
             <div><strong>Payment Completed</strong></div>
-            <div class="amt">Paid: <?= htmlspecialchars($paidAmountFormatted) ?></div>
-            <div>Method: <strong><?= htmlspecialchars($paidMethod) ?></strong></div>
+            <div class="amt">Paid: <?= htmlspecialchars($paidAmountFormatted, ENT_QUOTES, 'UTF-8') ?></div>
+            <div>Method: <strong><?= htmlspecialchars($paidMethod, ENT_QUOTES, 'UTF-8') ?></strong></div>
             <div>Status: <strong>Confirmed</strong></div>
          </div>
          <p style="font-size:14px;color:#555;text-align:center;">
-            Thank you, <strong><?= htmlspecialchars($booking['name']) ?></strong>! Your booking for <strong><?= htmlspecialchars($booking['location']) ?></strong> (departing from <strong><?= htmlspecialchars($booking['departure_airport'] ?? 'Not specified') ?></strong>) is now confirmed.
+            Thank you, <strong><?= htmlspecialchars($booking['name'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>! Your booking for <strong><?= htmlspecialchars($booking['location'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong> (departing from <strong><?= htmlspecialchars($booking['departure_airport'] ?? 'Not specified', ENT_QUOTES, 'UTF-8') ?></strong>) is now confirmed.
          </p>
          <script>
             function playPaymentSound() {
@@ -164,29 +184,29 @@
          </script>
       <?php elseif ($booking): ?>
          <div class="summary">
-            <div><strong>Traveller:</strong> <?= htmlspecialchars($booking['name']) ?></div>
-            <div><strong>Destination:</strong> <?= htmlspecialchars($booking['location']) ?></div>
-            <div><strong>Guests:</strong> <?= htmlspecialchars($booking['guests']) ?></div>
-            <div><strong>Airline:</strong> <?= htmlspecialchars($booking['airline']) ?></div>
-            <div><strong>Departure Airport:</strong> <?= htmlspecialchars($booking['departure_airport'] ?? 'Not specified') ?></div>
-            <div><strong>Dates:</strong> <?= htmlspecialchars($booking['arrivals']) ?> &rarr; <?= htmlspecialchars($booking['leaving']) ?></div>
-            <div><strong>Current Status:</strong> <?= htmlspecialchars($booking['status'] ?? 'Pending') ?></div>
-            <div class="total-box">Total Amount: <?= htmlspecialchars($paidAmountFormatted) ?></div>
+            <div><strong>Traveller:</strong> <?= htmlspecialchars($booking['name'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+            <div><strong>Destination:</strong> <?= htmlspecialchars($booking['location'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+            <div><strong>Guests:</strong> <?= htmlspecialchars((string)($booking['guests'] ?? 1), ENT_QUOTES, 'UTF-8') ?></div>
+            <div><strong>Airline:</strong> <?= htmlspecialchars($booking['airline'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+            <div><strong>Departure Airport:</strong> <?= htmlspecialchars($booking['departure_airport'] ?? 'Not specified', ENT_QUOTES, 'UTF-8') ?></div>
+            <div><strong>Dates:</strong> <?= htmlspecialchars($booking['arrivals'] ?? '', ENT_QUOTES, 'UTF-8') ?> &rarr; <?= htmlspecialchars($booking['leaving'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+            <div><strong>Current Status:</strong> <?= htmlspecialchars($booking['status'] ?? 'Pending', ENT_QUOTES, 'UTF-8') ?></div>
+            <div class="total-box">Total Amount: <?= htmlspecialchars($paidAmountFormatted, ENT_QUOTES, 'UTF-8') ?></div>
          </div>
 
          <form method="post">
-            <input type="hidden" name="token" value="<?= htmlspecialchars($token) ?>">
+            <input type="hidden" name="token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
             <div style="font-size:14px;font-weight:500;">Choose Simulated Payment Method:</div>
             <div class="methods">
                <?php foreach ($allowedMethods as $i => $m): ?>
                   <label class="method-option">
-                     <input type="radio" name="payment_method" value="<?= htmlspecialchars($m) ?>" <?= $i === 0 ? 'checked' : '' ?> required>
-                     <span><?= htmlspecialchars($m) ?></span>
+                     <input type="radio" name="payment_method" value="<?= htmlspecialchars($m, ENT_QUOTES, 'UTF-8') ?>" <?= $i === 0 ? 'checked' : '' ?> required>
+                     <span><?= htmlspecialchars($m, ENT_QUOTES, 'UTF-8') ?></span>
                   </label>
                <?php endforeach; ?>
             </div>
             <button type="submit" name="pay_now" class="btn">
-               Pay <?= htmlspecialchars($paidAmountFormatted) ?> &amp; Confirm Booking
+               Pay <?= htmlspecialchars($paidAmountFormatted, ENT_QUOTES, 'UTF-8') ?> &amp; Confirm Booking
             </button>
          </form>
       <?php endif; ?>
