@@ -1,0 +1,16 @@
+C:\xampp\htdocs\ksa_travel\csharp_launcher\bin\Debug\net11.0\csharp_launcher.exe
+C:\xampp\htdocs\ksa_travel\csharp_launcher\bin\Debug\net11.0\csharp_launcher.deps.json
+C:\xampp\htdocs\ksa_travel\csharp_launcher\bin\Debug\net11.0\csharp_launcher.runtimeconfig.json
+C:\xampp\htdocs\ksa_travel\csharp_launcher\bin\Debug\net11.0\csharp_launcher.runtimeconfig.dev.json
+C:\xampp\htdocs\ksa_travel\csharp_launcher\bin\Debug\net11.0\csharp_launcher.dll
+C:\xampp\htdocs\ksa_travel\csharp_launcher\bin\Debug\net11.0\csharp_launcher.pdb
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\csharp_launcher.GeneratedMSBuildEditorConfig.editorconfig
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\csharp_launcher.AssemblyInfoInputs.cache
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\csharp_launcher.AssemblyInfo.cs
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\csharp_launcher.csproj.CoreCompileInputs.cache
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\csharp_launcher.dll
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\refint\csharp_launcher.dll
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\csharp_launcher.pdb
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\csharp_launcher.genruntimeconfig.cache
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\ref\csharp_launcher.dll
+C:\xampp\htdocs\ksa_travel\csharp_launcher\obj\Debug\net11.0\csharp_l.0B2B81C4.Up2Date
