@@ -1,21 +1,43 @@
 <?php
-   $connection = mysqli_connect('localhost', 'root', '', 'book_db');
+require_once __DIR__ . '/db_connect.php';
 
-    if (!$connection) {
-        die('Connection failed: ' . mysqli_connect_error());
-    }
+header('Content-Type: text/plain; charset=UTF-8');
 
-    if (isset($_POST['send'])) {
-        $name = mysqli_real_escape_string($connection, $_POST['name']);
-        $email = mysqli_real_escape_string($connection, $_POST['email']);
-        $question = mysqli_real_escape_string($connection, $_POST['question']);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['send'])) {
+    echo 'something went wrong please try again!';
+    exit;
+}
 
-        $request = "INSERT INTO questions_form(name, email, question) VALUES('$name', '$email', '$question')";
+$name = trim($_POST['name'] ?? '');
+$email = trim($_POST['email'] ?? '');
+$question = trim($_POST['question'] ?? '');
 
-        if (!mysqli_query($connection, $request)) {
-            echo 'Error: ' . mysqli_error($connection);
-        }
-    } else {
-        echo 'something went wrong please try again!';
-    }
-?>
+if ($name === '' || $email === '' || $question === '') {
+    echo 'Please fill in your name, email, and question.';
+    exit;
+}
+
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    echo 'Please enter a valid email address.';
+    exit;
+}
+
+$connection = get_db_connection();
+if (!$connection) {
+    echo 'Error: Unable to connect to the database.';
+    exit;
+}
+
+try {
+    $stmt = $connection->prepare(
+        'INSERT INTO questions_form (name, email, question) VALUES (?, ?, ?)'
+    );
+    $stmt->bind_param('sss', $name, $email, $question);
+    $stmt->execute();
+    $stmt->close();
+    $connection->close();
+} catch (mysqli_sql_exception $e) {
+    error_log('(question_form).php insert error: ' . $e->getMessage());
+    $connection->close();
+    echo 'Error: Could not save your question.';
+}
