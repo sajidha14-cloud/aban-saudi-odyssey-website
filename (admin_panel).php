@@ -7,64 +7,104 @@
    }
 
    if (isset($_GET['logout'])) {
+      $_SESSION = [];
       session_destroy();
       header('location:home.php');
       exit;
    }
 
-   require '(send_mail).php';
+   require_once __DIR__ . '/db_connect.php';
+   require_once __DIR__ . '/(send_mail).php';
 
    $adminUsername = $_SESSION['admin_username'] ?? 'Admin';
-   $connection = mysqli_connect('localhost', 'root', '', 'book_db');
+   $connection = get_db_connection();
 
    if (!$connection) {
-      die('Connection failed: ' . mysqli_connect_error());
+      die('Database connection is currently unavailable. Please check your TiDB Cloud environment variables.');
    }
 
    $replyAlert = $_SESSION['reply_alert'] ?? '';
    unset($_SESSION['reply_alert']);
 
    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reply_question'])) {
-      $qId        = (int)$_POST['question_id'];
+      $qId        = (int)($_POST['question_id'] ?? 0);
       $answerText = trim($_POST['answer'] ?? '');
 
       if ($qId > 0 && $answerText !== '') {
-         $qQuery = mysqli_query($connection, "SELECT * FROM questions_form WHERE id = $qId LIMIT 1");
+         try {
+            $selStmt = $connection->prepare('SELECT id, name, email, question FROM questions_form WHERE id = ? LIMIT 1');
+            $selStmt->bind_param('i', $qId);
+            $selStmt->execute();
+            $qRes = $selStmt->get_result();
+            $qRow = $qRes ? $qRes->fetch_assoc() : null;
+            $selStmt->close();
 
-         if ($qQuery && mysqli_num_rows($qQuery) > 0) {
-            $qRow = mysqli_fetch_assoc($qQuery);
+            if ($qRow) {
+               $safeName     = htmlspecialchars((string)($qRow['name'] ?? ''), ENT_QUOTES, 'UTF-8');
+               $safeQuestion = nl2br(htmlspecialchars((string)($qRow['question'] ?? ''), ENT_QUOTES, 'UTF-8'));
+               $safeAnswerHtml = nl2br(htmlspecialchars($answerText, ENT_QUOTES, 'UTF-8'));
 
-            $subject = "Reply to Your Question - Aban's Saudi Odyssey";
-            $body = "
-               <div style='font-family:Poppins,Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #222;padding:24px;'>
-                  <h2 style='color:#8e44ad;'>Assalamu Alaikum " . htmlspecialchars($qRow['name']) . ",</h2>
-                  <p>Thank you for reaching out to <strong>Aban’s Saudi Odyssey</strong>! Here is our response to your question:</p>
-                  <div style='background:#f4f4f4;padding:12px 16px;border-left:4px solid #222;margin:16px 0;'>
-                     <strong>Your Question:</strong><br>" . nl2br(htmlspecialchars($qRow['question'])) . "
+               $subject = "Reply to Your Question - Aban's Saudi Odyssey";
+               $body = "
+                  <div style='font-family:Poppins,Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #222;padding:24px;'>
+                     <h2 style='color:#8e44ad;'>Assalamu Alaikum {$safeName},</h2>
+                     <p>Thank you for reaching out to <strong>Aban’s Saudi Odyssey</strong>! Here is our response to your question:</p>
+                     <div style='background:#f4f4f4;padding:12px 16px;border-left:4px solid #222;margin:16px 0;'>
+                        <strong>Your Question:</strong><br>{$safeQuestion}
+                     </div>
+                     <div style='background:#f9f2fc;padding:12px 16px;border-left:4px solid #8e44ad;margin:16px 0;'>
+                        <strong>Our Answer:</strong><br>{$safeAnswerHtml}
+                     </div>
+                     <p>If you have any further questions about KSA tours, Riyadh, or AlUla, feel free to reach out anytime!</p>
                   </div>
-                  <div style='background:#f9f2fc;padding:12px 16px;border-left:4px solid #8e44ad;margin:16px 0;'>
-                     <strong>Our Answer:</strong><br>" . nl2br(htmlspecialchars($answerText)) . "
-                  </div>
-                  <p>If you have any further questions about KSA tours, Riyadh, or AlUla, feel free to reach out anytime!</p>
-               </div>
-            ";
+               ";
 
-            if (sendOdysseyEmail($qRow['email'], $qRow['name'], $subject, $body)) {
-               $safeAnswer = mysqli_real_escape_string($connection, $answerText);
-               mysqli_query($connection, "UPDATE questions_form SET answer = '$safeAnswer', status = 'Answered' WHERE id = $qId");
-               $_SESSION['reply_alert'] = "Reply sent to " . htmlspecialchars($qRow['email']) . "!";
-            } else {
-               $_SESSION['reply_alert'] = "Failed to send email. Check your Gmail SMTP settings in send_mail.php.";
+               $mailErr = '';
+               if (sendOdysseyEmail($qRow['email'], $qRow['name'], $subject, $body, $mailErr)) {
+                  $updStmt = $connection->prepare("UPDATE questions_form SET answer = ?, status = 'Answered' WHERE id = ?");
+                  $updStmt->bind_param('si', $answerText, $qId);
+                  $updStmt->execute();
+                  $updStmt->close();
+                  $_SESSION['reply_alert'] = 'Reply sent to ' . $qRow['email'] . '!';
+               } else {
+                  $_SESSION['reply_alert'] = 'Failed to send email. Check your SMTP settings in Render Environment Variables.';
+               }
             }
+         } catch (mysqli_sql_exception $e) {
+            error_log('(admin_panel).php reply error: ' . $e->getMessage());
+            $_SESSION['reply_alert'] = 'Database error while saving the reply.';
          }
       }
 
-      header("Location: " . $_SERVER['PHP_SELF']);
+      $connection->close();
+      header('Location: (admin_panel).php');
       exit;
    }
 
-   $bookings  = mysqli_query($connection, "SELECT * FROM book_form ORDER BY id ASC");
-   $questions = mysqli_query($connection, "SELECT * FROM questions_form ORDER BY id ASC");
+   $bookingRows = [];
+   $questionRows = [];
+
+   try {
+      $bRes = $connection->query('SELECT * FROM book_form ORDER BY id ASC');
+      if ($bRes) {
+         while ($r = $bRes->fetch_assoc()) {
+            $bookingRows[] = $r;
+         }
+         $bRes->free();
+      }
+
+      $qRes = $connection->query('SELECT * FROM questions_form ORDER BY id ASC');
+      if ($qRes) {
+         while ($r = $qRes->fetch_assoc()) {
+            $questionRows[] = $r;
+         }
+         $qRes->free();
+      }
+   } catch (mysqli_sql_exception $e) {
+      error_log('(admin_panel).php load error: ' . $e->getMessage());
+   } finally {
+      $connection->close();
+   }
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -266,7 +306,7 @@
 
    <section>
     <h2 style="text-align: center; font-size: 2.4rem; color: var(--main-color); margin-bottom: 1.5rem;">
-        Welcome, <?= htmlspecialchars($adminUsername) ?>
+        Welcome, <?= htmlspecialchars((string)$adminUsername, ENT_QUOTES, 'UTF-8') ?>
     </h2>
       <h1 class="heading-title">Booking Requests</h1>
       <div class="table-wrapper">
@@ -288,28 +328,28 @@
                </tr>
             </thead>
             <tbody>
-               <?php if ($bookings && mysqli_num_rows($bookings) > 0): ?>
-                  <?php while ($row = mysqli_fetch_assoc($bookings)): ?>
-                     <?php $status = $row['status'] ?? 'Pending'; ?>
+               <?php if (count($bookingRows) > 0): ?>
+                  <?php foreach ($bookingRows as $row): ?>
+                     <?php $status = (string)($row['status'] ?? 'Pending'); ?>
                      <tr>
-                        <td><?= htmlspecialchars($row['id']) ?></td>
-                        <td><?= htmlspecialchars($row['name']) ?></td>
-                        <td><?= htmlspecialchars($row['email']) ?></td>
-                        <td><?= htmlspecialchars($row['phone']) ?></td>
-                        <td><?= htmlspecialchars($row['address']) ?></td>
-                        <td><?= htmlspecialchars($row['location']) ?></td>
-                        <td><?= htmlspecialchars($row['guests']) ?></td>
-                        <td><?= htmlspecialchars($row['airline']) ?></td>
-                        <td><?= htmlspecialchars($row['departure_airport'] ?? 'N/A') ?></td>
-                        <td><?= htmlspecialchars($row['arrivals']) ?></td>
-                        <td><?= htmlspecialchars($row['leaving']) ?></td>
+                        <td><?= htmlspecialchars((string)($row['id'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['phone'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['address'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['location'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['guests'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['airline'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['departure_airport'] ?? 'N/A'), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['arrivals'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($row['leaving'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                         <td>
                            <span class="badge <?= strtolower($status) === 'confirmed' ? 'badge-confirmed' : 'badge-pending' ?>">
-                              <?= htmlspecialchars($status) ?>
+                              <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>
                            </span>
                         </td>
                      </tr>
-                  <?php endwhile; ?>
+                  <?php endforeach; ?>
                <?php else: ?>
                   <tr><td colspan="12" class="empty-msg">No bookings found yet.</td></tr>
                <?php endif; ?>
@@ -317,7 +357,7 @@
          </table>
       </div>
       <?php if ($replyAlert !== ''): ?>
-         <div class="alert-banner"><?= $replyAlert ?></div>
+         <div class="alert-banner"><?= htmlspecialchars($replyAlert, ENT_QUOTES, 'UTF-8') ?></div>
       <?php endif; ?>
       <h1 class="heading-title">Asked Questions (questions_form)</h1>
       <div class="table-wrapper">
@@ -333,31 +373,31 @@
                </tr>
             </thead>
             <tbody>
-               <?php if ($questions && mysqli_num_rows($questions) > 0): ?>
+               <?php if (count($questionRows) > 0): ?>
                   <?php $qNum = 1; ?>
-                  <?php while ($q = mysqli_fetch_assoc($questions)): ?>
-                     <?php $qStatus = $q['status'] ?? 'Unanswered'; ?>
+                  <?php foreach ($questionRows as $q): ?>
+                     <?php $qStatus = (string)($q['status'] ?? 'Unanswered'); ?>
                      <tr>
                         <td><?= $qNum++ ?></td>
-                        <td><?= htmlspecialchars($q['name']) ?></td>
-                        <td><?= htmlspecialchars($q['email']) ?></td>
-                        <td class="wrap-text"><?= nl2br(htmlspecialchars($q['question'])) ?></td>
+                        <td><?= htmlspecialchars((string)($q['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string)($q['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="wrap-text"><?= nl2br(htmlspecialchars((string)($q['question'] ?? ''), ENT_QUOTES, 'UTF-8')) ?></td>
                         <td>
                            <span class="badge <?= strtolower($qStatus) === 'answered' ? 'badge-confirmed' : 'badge-pending' ?>">
-                              <?= htmlspecialchars($qStatus) ?>
+                              <?= htmlspecialchars($qStatus, ENT_QUOTES, 'UTF-8') ?>
                            </span>
                         </td>
                         <td>
                            <form action="" method="post" class="reply-form">
-                              <input type="hidden" name="question_id" value="<?= (int)$q['id'] ?>">
-                              <textarea name="answer" rows="2" placeholder="Type your reply..." required><?= htmlspecialchars($q['answer'] ?? '') ?></textarea>
+                              <input type="hidden" name="question_id" value="<?= (int)($q['id'] ?? 0) ?>">
+                              <textarea name="answer" rows="2" placeholder="Type your reply..." required><?= htmlspecialchars((string)($q['answer'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea>
                               <button type="submit" name="reply_question" class="reply-btn">
                                  <?= strtolower($qStatus) === 'answered' ? 'Send Updated Reply' : 'Submit & Email' ?>
                               </button>
                            </form>
                         </td>
                      </tr>
-                  <?php endwhile; ?>
+                  <?php endforeach; ?>
                <?php else: ?>
                   <tr><td colspan="6" class="empty-msg">No questions submitted yet.</td></tr>
                <?php endif; ?>
