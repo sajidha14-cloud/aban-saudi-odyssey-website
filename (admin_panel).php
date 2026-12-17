@@ -32,7 +32,7 @@
 
       if ($qId > 0 && $answerText !== '') {
          try {
-            $selStmt = $connection->prepare('SELECT id, name, email, question FROM questions_form WHERE id = ? LIMIT 1');
+            $selStmt = $connection->prepare('SELECT id, name, email, question FROM questions WHERE id = ? LIMIT 1');
             $selStmt->bind_param('i', $qId);
             $selStmt->execute();
             $qRes = $selStmt->get_result();
@@ -40,8 +40,8 @@
             $selStmt->close();
 
             if ($qRow) {
-               $safeName     = htmlspecialchars((string)($qRow['name'] ?? ''), ENT_QUOTES, 'UTF-8');
-               $safeQuestion = nl2br(htmlspecialchars((string)($qRow['question'] ?? ''), ENT_QUOTES, 'UTF-8'));
+               $safeName       = htmlspecialchars((string)($qRow['name'] ?? ''), ENT_QUOTES, 'UTF-8');
+               $safeQuestion   = nl2br(htmlspecialchars((string)($qRow['question'] ?? ''), ENT_QUOTES, 'UTF-8'));
                $safeAnswerHtml = nl2br(htmlspecialchars($answerText, ENT_QUOTES, 'UTF-8'));
 
                $subject = "Reply to Your Question - Aban's Saudi Odyssey";
@@ -61,7 +61,7 @@
 
                $mailErr = '';
                if (sendOdysseyEmail($qRow['email'], $qRow['name'], $subject, $body, $mailErr)) {
-                  $updStmt = $connection->prepare("UPDATE questions_form SET answer = ?, status = 'Answered' WHERE id = ?");
+                  $updStmt = $connection->prepare("UPDATE questions SET answer = ?, status = 'Answered' WHERE id = ?");
                   $updStmt->bind_param('si', $answerText, $qId);
                   $updStmt->execute();
                   $updStmt->close();
@@ -93,7 +93,7 @@
          $bRes->free();
       }
 
-      $qRes = $connection->query('SELECT * FROM questions_form ORDER BY id ASC');
+      $qRes = $connection->query('SELECT * FROM questions ORDER BY id ASC');
       if ($qRes) {
          while ($r = $qRes->fetch_assoc()) {
             $questionRows[] = $r;
@@ -359,7 +359,7 @@
       <?php if ($replyAlert !== ''): ?>
          <div class="alert-banner"><?= htmlspecialchars($replyAlert, ENT_QUOTES, 'UTF-8') ?></div>
       <?php endif; ?>
-      <h1 class="heading-title">Asked Questions (questions_form)</h1>
+      <h1 class="heading-title">Asked Questions (questions)</h1>
       <div class="table-wrapper">
          <table>
             <thead>
