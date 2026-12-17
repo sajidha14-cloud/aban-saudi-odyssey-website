@@ -187,41 +187,99 @@
                 airportSelect.querySelectorAll('option[value]:not([value=""])')
             );
 
-            async function loadDepartureAirports(airline) {
-                airportSelect.disabled = true;
+            const AIRPORTS_BY_AIRLINE = {
+                'Saudia': [
+                    'King Abdulaziz',
+                    'King Khalid',
+                    'King Fahd',
+                    'Prince Mohammed bin Abdulaziz',
+                    'Abha',
+                    'Dubai',
+                    'Cairo',
+                    'London Heathrow',
+                    'John F. Kennedy',
+                    'Chhatrapati Shivaji Maharaj',
+                    'Ninoy Aquino',
+                    'Soekarno-Hatta',
+                    'Islamabad',
+                    'Allama Iqbal',
+                    'Hazrat Shahjalal',
+                    'Suvarnabhumi',
+                    'Adolfo Suárez Madrid–Barajas',
+                    'Kuala Lumpur',
+                    'Istanbul',
+                    'Addis Ababa Bole',
+                    'Damascus'
+                ],
+                'Riyadh Air': [
+                    'King Khalid',
+                    'King Abdulaziz',
+                    'King Fahd',
+                    'Dubai',
+                    'London Heathrow',
+                    'Cairo',
+                    'Istanbul'
+                ],
+                'flynas': [
+                    'King Khalid',
+                    'King Abdulaziz',
+                    'King Fahd',
+                    'Prince Mohammed bin Abdulaziz',
+                    'Abha',
+                    'Dubai',
+                    'Cairo',
+                    'Istanbul',
+                    'Islamabad',
+                    'Allama Iqbal',
+                    'Hazrat Shahjalal',
+                    'Kuala Lumpur'
+                ],
+                'flyadeal': [
+                    'King Abdulaziz',
+                    'King Khalid',
+                    'King Fahd',
+                    'Prince Mohammed bin Abdulaziz',
+                    'Abha',
+                    'Dubai',
+                    'Cairo'
+                ]
+            };
 
-                try {
-                    const res = await fetch(`http://127.0.0.1:8788/airports?airline=${encodeURIComponent(airline)}`);
-                    const data = await res.json();
-                    const allowed = new Set(Array.isArray(data.airports) ? data.airports : []);
+            function loadDepartureAirports(airline) {
+                const list = AIRPORTS_BY_AIRLINE[airline] || [];
+                const allowed = new Set(list);
 
-                    firstPrompt.hidden = true;
-                    firstPrompt.selected = false;
+                firstPrompt.hidden = true;
+                firstPrompt.selected = false;
 
-                    selectPrompt.hidden = false;
-                    selectPrompt.selected = true;
-                    airportSelect.value = '';
+                selectPrompt.hidden = false;
+                selectPrompt.selected = true;
+                airportSelect.value = '';
 
-                    airportOptions.forEach((opt) => {
-                        const isMatch = allowed.has(opt.value);
-                        opt.hidden = !isMatch;
-                        opt.disabled = !isMatch;
-                    });
+                airportOptions.forEach((opt) => {
+                    const isMatch = allowed.has(opt.value);
+                    opt.hidden = !isMatch;
+                    opt.disabled = !isMatch;
+                });
 
-                    airportSelect.disabled = allowed.size === 0;
-                } catch (err) {
-                    airportSelect.disabled = true;
-                }
+                airportSelect.disabled = allowed.size === 0;
             }
 
             airlineItems.forEach((item) => {
                 item.addEventListener('click', () => {
                     const chosenAirline = item.getAttribute('data-value') || airlineInput.value;
                     if (chosenAirline) {
+                        if (airlineInput) {
+                            airlineInput.value = chosenAirline;
+                        }
                         loadDepartureAirports(chosenAirline);
                     }
                 });
             });
+
+            if (airlineInput && airlineInput.value) {
+                loadDepartureAirports(airlineInput.value);
+            }
         })();
     </script>
 </body>
