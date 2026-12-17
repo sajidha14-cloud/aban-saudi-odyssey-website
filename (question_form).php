@@ -30,7 +30,7 @@ if (!$connection) {
 
 try {
     $stmt = $connection->prepare(
-        'INSERT INTO questions_form (name, email, question) VALUES (?, ?, ?)'
+        'INSERT INTO questions (name, email, question) VALUES (?, ?, ?)'
     );
     $stmt->bind_param('sss', $name, $email, $question);
     $stmt->execute();
