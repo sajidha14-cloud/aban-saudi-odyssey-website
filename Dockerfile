@@ -22,3 +22,5 @@ RUN chown -R www-data:www-data /var/www/html/
 
 # Expose port 80 (Render detects this automatically)
 EXPOSE 80
+
+RUN echo "DirectoryIndex home.php index.php index.html" > /etc/apache2/conf-enabled/directoryindex.conf
