@@ -14,7 +14,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Enable Apache mod_rewrite (handy for PHP routing)
 RUN a2enmod rewrite
 
+# Allow Apache access to /var/www/html/ and set default index files
+RUN printf '<Directory /var/www/html/>\n    Options +Indexes +FollowSymLinks\n    AllowOverride All\n    Require all granted\n</Directory>\nDirectoryIndex index.php home.php index.html\n' > /etc/apache2/conf-enabled/site-access.conf
+
 # Copy all your website files into Apache's web folder
+# If your site lives inside a subfolder (e.g. ksa_travel), change ". /var/www/html/" to "ksa_travel/ /var/www/html/"
 COPY . /var/www/html/
 
 # Set proper permissions so Apache can read your files
@@ -22,5 +26,3 @@ RUN chown -R www-data:www-data /var/www/html/
 
 # Expose port 80 (Render detects this automatically)
 EXPOSE 80
-
-RUN echo "DirectoryIndex home.php index.php index.html" > /etc/apache2/conf-enabled/directoryindex.conf
