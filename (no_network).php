@@ -6,11 +6,11 @@
       z-index: 99999;
       background: rgba(34, 34, 34, 0.92);
       color: #fff;
-      font-family: 'Poppins', sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 2rem;
+      padding: 1.6rem;
    }
 
    #noNetworkOverlay.active {
@@ -21,37 +21,39 @@
       background: #fff;
       color: #222;
       border: .1rem solid #222;
-      padding: 2.2rem 2.6rem;
-      max-width: 48rem;
+      padding: 2rem 2.4rem;
+      max-width: 94rem;
       width: 100%;
       box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .3);
+      max-height: 95vh;
+      overflow-y: auto;
    }
 
    #noNetworkBox img.offline-gif {
-      width: 9rem;
-      height: 9rem;
+      width: 8rem;
+      height: 8rem;
       object-fit: cover;
       border-radius: .6rem;
-      margin: 0 auto 1rem;
+      margin: 0 auto .8rem;
       display: block;
    }
 
    #noNetworkBox h2 {
       font-size: 2.2rem;
       color: #8e44ad;
-      margin-bottom: .5rem;
+      margin-bottom: .4rem;
       text-transform: uppercase;
    }
 
    #noNetworkBox p.offline-text {
-      font-size: 1.45rem;
-      margin-bottom: 1.6rem;
+      font-size: 1.4rem;
+      margin-bottom: 1.4rem;
       color: #555;
    }
 
    .no-net-actions {
       display: flex;
-      gap: 1.2rem;
+      gap: 1rem;
       justify-content: center;
       flex-wrap: wrap;
    }
@@ -60,8 +62,8 @@
       background: #222;
       color: #fff;
       border: none;
-      padding: 1rem 2.2rem;
-      font-size: 1.45rem;
+      padding: .9rem 2rem;
+      font-size: 1.4rem;
       cursor: pointer;
       text-transform: uppercase;
       transition: .2s linear;
@@ -81,9 +83,9 @@
 
    #runnerStage {
       display: none;
-      margin-top: 1.6rem;
-      border: .15rem solid #222;
-      background: #fdf6e7;
+      margin-top: 1.4rem;
+      border: .15rem solid #463726;
+      background: #f7f4ec;
       padding: 1rem;
    }
 
@@ -91,28 +93,43 @@
       display: block;
    }
 
-   #runnerHud {
+   #runnerTopBar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 1.35rem;
-      font-weight: 600;
-      color: #222;
+      flex-wrap: wrap;
+      gap: .8rem;
       margin-bottom: .8rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #222;
    }
 
    #runnerCanvas {
       width: 100%;
-      height: 170px;
+      max-width: 900px;
+      height: auto;
+      aspect-ratio: 900 / 360;
       display: block;
-      background: linear-gradient(to bottom, #fceabb 0%, #f8e5b4 75%, #e6c27a 75%, #d4a857 100%);
+      margin: 0 auto;
+      background: #f7f4ec;
+      border: .1rem solid #222;
       cursor: pointer;
+      touch-action: manipulation;
    }
 
-   #runnerHint {
-      font-size: 1.25rem;
-      color: #555;
-      margin-top: .7rem;
+   .runner-controls {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-top: .9rem;
+   }
+
+   #runnerHelp {
+      font-size: 1.2rem;
+      color: #5a5a5a;
+      margin-top: .6rem;
    }
 </style>
 
@@ -120,20 +137,26 @@
    <div id="noNetworkBox">
       <img class="offline-gif" src="images/no_network.gif" alt="No network animation">
       <h2>no network</h2>
-      <p class="offline-text">Please check your internet connection and try again, or play the offline runner below.</p>
+      <p class="offline-text">Please check your internet connection and try again, or play Aban’s Saudi Odyssey Offline Tourist Runner.</p>
       <div class="no-net-actions">
          <button type="button" class="play-python-btn" onclick="launchPythonGame()">Play Game</button>
          <button type="button" onclick="checkNetworkNow()">Retry</button>
       </div>
 
       <div id="runnerStage">
-         <div id="runnerHud">
-            <span>Score: <strong id="runnerScore">0</strong></span>
-            <span>Best: <strong id="runnerBest">0</strong></span>
-            <button type="button" id="runnerRestartBtn" onclick="startRunnerGame()" style="padding:.4rem 1rem;font-size:1.2rem;">Restart</button>
+         <div id="runnerTopBar">
+            <span id="runnerHud">Score: 0000   Best: 0000   Landmarks: 0</span>
+            <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
+               <button type="button" id="runnerMuteBtn" onclick="toggleRunnerMute()" style="padding:.45rem 1.1rem;font-size:1.2rem;">Sound: ON [M]</button>
+               <button type="button" onclick="resetRunnerGame()" style="padding:.45rem 1.1rem;font-size:1.2rem;">Restart [R]</button>
+            </div>
          </div>
-         <canvas id="runnerCanvas" width="420" height="170"></canvas>
-         <div id="runnerHint">Press <strong>Space</strong> / <strong>Up Arrow</strong> or tap the canvas to jump over dunes &amp; rocks.</div>
+         <canvas id="runnerCanvas" width="900" height="360"></canvas>
+         <div class="runner-controls">
+            <button type="button" onpointerdown="runnerJumpAction()">Jump (Space/Up)</button>
+            <button type="button" onpointerdown="setRunnerDuck(true)" onpointerup="setRunnerDuck(false)" onpointerleave="setRunnerDuck(false)">Duck (Down)</button>
+         </div>
+         <div id="runnerHelp">SPACE/UP: Jump   DOWN: Duck   Avoid AIRPORTs, collect KSA places!   [M: Mute]</div>
       </div>
    </div>
 </div>
@@ -143,172 +166,425 @@
    const runnerStage = document.getElementById('runnerStage');
    const runnerCanvas = document.getElementById('runnerCanvas');
    const runnerCtx = runnerCanvas ? runnerCanvas.getContext('2d') : null;
-   const runnerScoreEl = document.getElementById('runnerScore');
-   const runnerBestEl = document.getElementById('runnerBest');
+   const runnerHudEl = document.getElementById('runnerHud');
+   const runnerMuteBtn = document.getElementById('runnerMuteBtn');
 
-   let runnerAnimId = null;
-   let runnerActive = false;
-   let runnerGameOver = false;
-   let runnerScore = 0;
-   let runnerBest = Number(localStorage.getItem('ksaRunnerBest') || 0);
-   if (runnerBestEl) runnerBestEl.textContent = runnerBest;
+   const GAME_WIDTH = 900;
+   const GAME_HEIGHT = 360;
+   const GROUND_Y = 285;
+   const LANDMARKS = ['AlUla', 'Diriyah', 'Red Sea', 'Riyadh', 'Abha', 'Taif'];
 
-   const groundY = 138;
-   const player = {
-      x: 42,
-      y: groundY - 28,
-      w: 24,
-      h: 28,
-      vy: 0,
-      gravity: 0.65,
-      jumpPower: -11.5,
-      onGround: true
-   };
+   const SKY_DAY = '#f7f4ec';
+   const SAND_COLOR = '#dab981';
+   const GROUND_LINE = '#463726';
+   const PURPLE = '#8e44ad';
+   const DARK = '#222222';
+   const GOLD = '#d4a017';
+   const AIRPORT_RED = '#b71c1c';
+   const AIRPORT_BLUE = '#1976d2';
 
-   let obstacles = [];
-   let spawnTimer = 0;
-   let gameSpeed = 4.2;
-
-   function resetPlayer() {
-      player.y = groundY - player.h;
-      player.vy = 0;
-      player.onGround = true;
-      obstacles = [];
-      spawnTimer = 35;
-      gameSpeed = 4.2;
-      runnerScore = 0;
-      runnerGameOver = false;
-      if (runnerScoreEl) runnerScoreEl.textContent = '0';
+   function tryLoadImage(paths) {
+      const img = new Image();
+      let idx = 0;
+      img.loadedOk = false;
+      img.onload = () => { img.loadedOk = true; };
+      img.onerror = () => {
+         idx += 1;
+         if (idx < paths.length) {
+            img.src = paths[idx];
+         }
+      };
+      img.src = paths[0];
+      return img;
    }
 
-   function triggerJump() {
-      if (!runnerActive) return;
-      if (runnerGameOver) {
-         startRunnerGame();
+   const touristImg = tryLoadImage(['game_assets/tourist_game.png']);
+   const landmarkImg = tryLoadImage(['game_assets/landmark_game.png', 'game_assets/landmark_game..png']);
+   const airportImg = tryLoadImage(['game_assets/airport_game.png']);
+
+   let audioCtx = null;
+   let runnerMuted = false;
+
+   function playTone(freqHz, durationSec, volume) {
+      if (runnerMuted) return;
+      try {
+         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+         if (!AudioContextClass) return;
+         if (!audioCtx) audioCtx = new AudioContextClass();
+         if (audioCtx.state === 'suspended') audioCtx.resume();
+
+         const osc = audioCtx.createOscillator();
+         const gain = audioCtx.createGain();
+         osc.type = 'sine';
+         osc.frequency.setValueAtTime(freqHz, audioCtx.currentTime);
+
+         gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationSec);
+
+         osc.connect(gain);
+         gain.connect(audioCtx.destination);
+         osc.start();
+         osc.stop(audioCtx.currentTime + durationSec);
+      } catch (e) {}
+   }
+
+   function toggleRunnerMute() {
+      runnerMuted = !runnerMuted;
+      if (runnerMuteBtn) {
+         runnerMuteBtn.textContent = runnerMuted ? 'Sound: OFF [M]' : 'Sound: ON [M]';
+      }
+   }
+
+   let tourist = null;
+   let landmarks = [];
+   let airports = [];
+   let speed = 310.0;
+   let distanceScore = 0.0;
+   let landmarkScore = 0;
+   let bestScore = Number(localStorage.getItem('ksaTouristBestScore') || 0);
+   let spawnTimer = 0.9;
+   let gameOver = false;
+   let gameOverReason = '';
+   let runnerAnimId = null;
+   let lastFrameTime = 0;
+
+   function createTourist() {
+      return {
+         x: 110,
+         y: GROUND_Y,
+         w: 42,
+         h: 54,
+         duckH: 32,
+         vy: 0.0,
+         gravity: 2200.0,
+         jumpVel: -740.0,
+         onGround: true,
+         ducking: false,
+         stepPhase: 0.0,
+         jump() {
+            if (this.onGround) {
+               this.vy = this.jumpVel;
+               this.onGround = false;
+            }
+         },
+         setDuck(active) {
+            this.ducking = Boolean(active && this.onGround);
+         },
+         update(dt) {
+            if (!this.onGround) {
+               this.vy += this.gravity * dt;
+               this.y += this.vy * dt;
+               if (this.y >= GROUND_Y) {
+                  this.y = GROUND_Y;
+                  this.vy = 0.0;
+                  this.onGround = true;
+               }
+            }
+            this.stepPhase += dt * 14.0;
+         },
+         rect() {
+            const currentH = this.ducking ? this.duckH : this.h;
+            return {
+               x: this.x,
+               y: this.y - currentH,
+               w: this.w,
+               h: currentH
+            };
+         },
+         draw(ctx) {
+            const r = this.rect();
+            if (touristImg.loadedOk) {
+               ctx.drawImage(touristImg, r.x, r.y, r.w, r.h);
+               return;
+            }
+            ctx.fillStyle = PURPLE;
+            ctx.beginPath();
+            ctx.roundRect(r.x + 6, r.y + 12, r.w - 12, r.h - 12, 4);
+            ctx.fill();
+
+            ctx.fillStyle = '#f0c49e';
+            ctx.beginPath();
+            ctx.arc(r.x + r.w / 2, r.y + 8, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = GOLD;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(r.x + r.w / 2 - 13, r.y + 3);
+            ctx.lineTo(r.x + r.w / 2 + 13, r.y + 3);
+            ctx.stroke();
+
+            const legOffset = (this.onGround && !this.ducking) ? Math.sin(this.stepPhase) * 6 : 0;
+            ctx.strokeStyle = DARK;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(r.x + 11, r.y + r.h);
+            ctx.lineTo(r.x + 11 + legOffset, GROUND_Y + 6);
+            ctx.moveTo(r.x + 23, r.y + r.h);
+            ctx.lineTo(r.x + 23 - legOffset, GROUND_Y + 6);
+            ctx.stroke();
+         }
+      };
+   }
+
+   function rectsOverlap(a, b) {
+      return a.x < b.x + b.w &&
+             a.x + a.w > b.x &&
+             a.y < b.y + b.h &&
+             a.y + a.h > b.y;
+   }
+
+   function resetRunnerGame() {
+      tourist = createTourist();
+      landmarks = [];
+      airports = [];
+      speed = 310.0;
+      distanceScore = 0.0;
+      landmarkScore = 0;
+      spawnTimer = 0.9;
+      gameOver = false;
+      gameOverReason = '';
+      lastFrameTime = performance.now();
+      updateHud(0);
+   }
+
+   function setRunnerDuck(active) {
+      if (tourist && !gameOver) {
+         tourist.setDuck(active);
+      }
+   }
+
+   function runnerJumpAction() {
+      if (gameOver) {
+         resetRunnerGame();
          return;
       }
-      if (player.onGround) {
-         player.vy = player.jumpPower;
-         player.onGround = false;
+      if (tourist) {
+         tourist.jump();
       }
    }
 
-   function updateRunner() {
-      if (!runnerActive || !runnerCtx) return;
+   function updateHud(totalScore) {
+      if (!runnerHudEl) return;
+      const paddedScore = String(totalScore).padStart(4, '0');
+      const paddedBest = String(bestScore).padStart(4, '0');
+      const count = Math.floor(landmarkScore / 25);
+      runnerHudEl.textContent = `Score: ${paddedScore}   Best: ${paddedBest}   Landmarks: ${count}`;
+   }
 
-      runnerCtx.clearRect(0, 0, runnerCanvas.width, runnerCanvas.height);
+   function stepRunner(now) {
+      if (!runnerStage || !runnerStage.classList.contains('active') || !runnerCtx) return;
 
-      // Sun
-      runnerCtx.fillStyle = '#f39c12';
+      const dt = Math.min((now - lastFrameTime) / 1000.0, 0.05);
+      lastFrameTime = now;
+
+      let totalScore = Math.floor(distanceScore) + landmarkScore;
+
+      if (!gameOver && tourist) {
+         speed = Math.min(680.0, speed + 8.0 * dt);
+         distanceScore += speed * dt * 0.04;
+         tourist.update(dt);
+
+         spawnTimer -= dt;
+         if (spawnTimer <= 0) {
+            const spawnX = GAME_WIDTH + 40;
+            const elevatedAirport = Math.random() < 0.25;
+            const apH = elevatedAirport ? 36 : 52;
+            const apY = elevatedAirport ? (GROUND_Y - 78) : (GROUND_Y - apH);
+            airports.push({
+               x: spawnX,
+               y: apY,
+               w: 64,
+               h: apH
+            });
+
+            const lmY = GROUND_Y - (Math.random() < 0.6 ? 85 : 22);
+            const lmX = spawnX + 90 + Math.floor(Math.random() * 91);
+            landmarks.push({
+               x: lmX,
+               y: lmY,
+               size: 38,
+               radius: 19,
+               label: LANDMARKS[Math.floor(Math.random() * LANDMARKS.length)],
+               collected: false
+            });
+
+            spawnTimer = (1.15 + Math.random() * 0.7) * (310.0 / speed);
+         }
+
+         const tRect = tourist.rect();
+
+         for (const lm of landmarks) {
+            lm.x -= speed * dt;
+            const lmRect = {
+               x: lm.x - lm.radius,
+               y: lm.y - lm.radius,
+               w: lm.size,
+               h: lm.size
+            };
+            if (!lm.collected && rectsOverlap(tRect, lmRect)) {
+               lm.collected = true;
+               landmarkScore += 25;
+               playTone(880, 0.12, 0.22);
+            }
+         }
+
+         for (const ap of airports) {
+            ap.x -= speed * dt;
+            if (rectsOverlap(tRect, ap)) {
+               gameOver = true;
+               gameOverReason = 'Hit an AIRPORT — you got flown out of Saudi Arabia!';
+               playTone(190, 0.35, 0.30);
+            }
+         }
+
+         landmarks = landmarks.filter((lm) => lm.x > -60 && !lm.collected);
+         airports = airports.filter((ap) => ap.x > -80);
+
+         totalScore = Math.floor(distanceScore) + landmarkScore;
+         if (totalScore > bestScore) {
+            bestScore = totalScore;
+            localStorage.setItem('ksaTouristBestScore', String(bestScore));
+         }
+         updateHud(totalScore);
+      }
+
+      // Render frame
+      runnerCtx.fillStyle = SKY_DAY;
+      runnerCtx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+      runnerCtx.fillStyle = SAND_COLOR;
+      runnerCtx.fillRect(0, GROUND_Y, GAME_WIDTH, GAME_HEIGHT - GROUND_Y);
+
+      runnerCtx.strokeStyle = GROUND_LINE;
+      runnerCtx.lineWidth = 3;
       runnerCtx.beginPath();
-      runnerCtx.arc(365, 34, 16, 0, Math.PI * 2);
-      runnerCtx.fill();
-
-      // Ground line
-      runnerCtx.strokeStyle = '#8d6e3f';
-      runnerCtx.lineWidth = 2;
-      runnerCtx.beginPath();
-      runnerCtx.moveTo(0, groundY);
-      runnerCtx.lineTo(runnerCanvas.width, groundY);
+      runnerCtx.moveTo(0, GROUND_Y);
+      runnerCtx.lineTo(GAME_WIDTH, GROUND_Y);
       runnerCtx.stroke();
 
-      if (!runnerGameOver) {
-         // Player physics
-         player.vy += player.gravity;
-         player.y += player.vy;
-         if (player.y >= groundY - player.h) {
-            player.y = groundY - player.h;
-            player.vy = 0;
-            player.onGround = true;
+      // Landmarks
+      runnerCtx.font = 'bold 12px Arial, sans-serif';
+      runnerCtx.textAlign = 'center';
+      for (const lm of landmarks) {
+         if (lm.collected) continue;
+         const r = {
+            x: lm.x - lm.radius,
+            y: lm.y - lm.radius,
+            w: lm.size,
+            h: lm.size
+         };
+         if (landmarkImg.loadedOk) {
+            runnerCtx.drawImage(landmarkImg, r.x, r.y, r.w, r.h);
+         } else {
+            runnerCtx.fillStyle = GOLD;
+            runnerCtx.beginPath();
+            runnerCtx.arc(lm.x, lm.y, lm.radius, 0, Math.PI * 2);
+            runnerCtx.fill();
+            runnerCtx.strokeStyle = DARK;
+            runnerCtx.lineWidth = 2;
+            runnerCtx.stroke();
          }
-
-         // Spawn obstacles
-         spawnTimer--;
-         if (spawnTimer <= 0) {
-            const h = 18 + Math.floor(Math.random() * 14);
-            const w = 14 + Math.floor(Math.random() * 10);
-            obstacles.push({
-               x: runnerCanvas.width + 10,
-               y: groundY - h,
-               w: w,
-               h: h
-            });
-            spawnTimer = 65 + Math.floor(Math.random() * 55);
-         }
-
-         // Move & check collisions
-         for (let i = obstacles.length - 1; i >= 0; i--) {
-            const obs = obstacles[i];
-            obs.x -= gameSpeed;
-
-            const hitX = player.x + 3 < obs.x + obs.w && player.x + player.w - 3 > obs.x;
-            const hitY = player.y + 3 < obs.y + obs.h && player.y + player.h - 2 > obs.y;
-            if (hitX && hitY) {
-               runnerGameOver = true;
-               if (runnerScore > runnerBest) {
-                  runnerBest = runnerScore;
-                  localStorage.setItem('ksaRunnerBest', String(runnerBest));
-                  if (runnerBestEl) runnerBestEl.textContent = runnerBest;
-               }
-            }
-
-            if (obs.x + obs.w < -10) {
-               obstacles.splice(i, 1);
-               if (!runnerGameOver) {
-                  runnerScore += 1;
-                  if (runnerScoreEl) runnerScoreEl.textContent = runnerScore;
-                  gameSpeed = Math.min(8.5, gameSpeed + 0.12);
-               }
-            }
-         }
+         runnerCtx.fillStyle = DARK;
+         runnerCtx.fillText(lm.label, lm.x, r.y - 6);
       }
 
-      // Draw runner character
-      runnerCtx.fillStyle = '#8e44ad';
-      runnerCtx.fillRect(player.x, player.y, player.w, player.h);
-      runnerCtx.fillStyle = '#fff';
-      runnerCtx.fillRect(player.x + 15, player.y + 6, 4, 4);
+      // Airport hazards
+      for (const ap of airports) {
+         if (airportImg.loadedOk) {
+            runnerCtx.drawImage(airportImg, ap.x, ap.y, ap.w, ap.h);
+         } else {
+            runnerCtx.fillStyle = AIRPORT_BLUE;
+            runnerCtx.fillRect(ap.x, ap.y, ap.w, ap.h);
+            runnerCtx.strokeStyle = AIRPORT_RED;
+            runnerCtx.lineWidth = 2;
+            runnerCtx.strokeRect(ap.x, ap.y, ap.w, ap.h);
 
-      // Draw obstacles
-      runnerCtx.fillStyle = '#2c3e50';
-      obstacles.forEach((obs) => {
-         runnerCtx.fillRect(obs.x, obs.y, obs.w, obs.h);
-      });
+            runnerCtx.strokeStyle = '#ffffff';
+            runnerCtx.lineWidth = 3;
+            runnerCtx.beginPath();
+            runnerCtx.moveTo(ap.x + 10, ap.y + ap.h / 2);
+            runnerCtx.lineTo(ap.x + ap.w - 10, ap.y + ap.h / 2);
+            runnerCtx.stroke();
+         }
+         runnerCtx.fillStyle = airportImg.loadedOk ? AIRPORT_RED : '#ffffff';
+         runnerCtx.fillText('AIRPORT', ap.x + ap.w / 2, ap.y - 5);
+      }
 
-      if (runnerGameOver) {
-         runnerCtx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-         runnerCtx.fillRect(0, 0, runnerCanvas.width, runnerCanvas.height);
-         runnerCtx.fillStyle = '#fff';
-         runnerCtx.font = 'bold 18px Poppins, sans-serif';
+      if (tourist) {
+         tourist.draw(runnerCtx);
+      }
+
+      // Top-left HUD & instructions matching original game
+      const count = Math.floor(landmarkScore / 25);
+      runnerCtx.textAlign = 'left';
+      runnerCtx.fillStyle = DARK;
+      runnerCtx.font = 'bold 16px Arial, sans-serif';
+      runnerCtx.fillText(
+         `Score: ${String(totalScore).padStart(4, '0')}   Best: ${String(bestScore).padStart(4, '0')}   Landmarks: ${count}   [M: Mute]`,
+         18,
+         28
+      );
+
+      runnerCtx.fillStyle = '#5a5a5a';
+      runnerCtx.font = 'bold 12px Arial, sans-serif';
+      runnerCtx.fillText('SPACE/UP: Jump   DOWN: Duck   Avoid AIRPORTs, collect KSA places!', 18, 48);
+
+      if (gameOver) {
+         runnerCtx.fillStyle = 'rgba(34, 34, 34, 0.68)';
+         runnerCtx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
          runnerCtx.textAlign = 'center';
-         runnerCtx.fillText('Game Over — Click or Press Space to Retry', runnerCanvas.width / 2, 90);
+         runnerCtx.fillStyle = '#ffffff';
+         runnerCtx.font = 'bold 22px Arial, sans-serif';
+         runnerCtx.fillText(gameOverReason, GAME_WIDTH / 2, GAME_HEIGHT / 2 - 24);
+
+         runnerCtx.fillStyle = '#ffeb82';
+         runnerCtx.font = 'bold 16px Arial, sans-serif';
+         runnerCtx.fillText(
+            `Final Score: ${totalScore} — Press SPACE or R to run again`,
+            GAME_WIDTH / 2,
+            GAME_HEIGHT / 2 + 12
+         );
       }
 
-      runnerAnimId = requestAnimationFrame(updateRunner);
-   }
-
-   function startRunnerGame() {
-      if (!runnerStage || !runnerCtx) return;
-      runnerStage.classList.add('active');
-      resetPlayer();
-      runnerActive = true;
-      if (runnerAnimId) cancelAnimationFrame(runnerAnimId);
-      runnerAnimId = requestAnimationFrame(updateRunner);
+      runnerAnimId = requestAnimationFrame(stepRunner);
    }
 
    function launchPythonGame() {
-      startRunnerGame();
+      if (!runnerStage) return;
+      runnerStage.classList.add('active');
+      resetRunnerGame();
+      if (runnerAnimId) cancelAnimationFrame(runnerAnimId);
+      runnerAnimId = requestAnimationFrame(stepRunner);
    }
 
    if (runnerCanvas) {
-      runnerCanvas.addEventListener('pointerdown', triggerJump);
+      runnerCanvas.addEventListener('pointerdown', runnerJumpAction);
    }
 
    document.addEventListener('keydown', (e) => {
-      if (!runnerActive || !noNetworkOverlay.classList.contains('active')) return;
-      if (e.code === 'Space' || e.code === 'ArrowUp') {
+      if (!noNetworkOverlay.classList.contains('active') || !runnerStage.classList.contains('active')) {
+         return;
+      }
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
          e.preventDefault();
-         triggerJump();
+         runnerJumpAction();
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+         e.preventDefault();
+         setRunnerDuck(true);
+      } else if (e.code === 'KeyR' && gameOver) {
+         e.preventDefault();
+         resetRunnerGame();
+      } else if (e.code === 'KeyM') {
+         e.preventDefault();
+         toggleRunnerMute();
+      }
+   });
+
+   document.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+         setRunnerDuck(false);
       }
    });
 
@@ -317,7 +593,6 @@
          noNetworkOverlay.classList.add('active');
       } else {
          noNetworkOverlay.classList.remove('active');
-         runnerActive = false;
          if (runnerAnimId) cancelAnimationFrame(runnerAnimId);
       }
    }
