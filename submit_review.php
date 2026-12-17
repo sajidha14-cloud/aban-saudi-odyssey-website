@@ -1,12 +1,9 @@
 <?php
+require_once __DIR__ . '/db_connect.php';
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: about.php');
     exit;
-}
-
-$connection = mysqli_connect('localhost', 'root', '', 'book_db');
-if (!$connection) {
-    die('Connection failed: ' . mysqli_connect_error());
 }
 
 $userName   = trim($_POST['user_name'] ?? '');
@@ -23,47 +20,98 @@ if ($rating < 1 || $rating > 5) {
     $rating = 5;
 }
 
-$uploadDir = __DIR__ . '/images/reviews';
-if (!is_dir($uploadDir)) {
-    mkdir($uploadDir, 0777, true);
+$connection = get_db_connection();
+if (!$connection) {
+    error_log('submit_review.php: TiDB connection unavailable');
+    header('Location: about.php?review_error=db_error#addReviewSection');
+    exit;
 }
 
-$avatarDbPath = 'images/default_avatar.png';
+/**
+ * Converts an image string into a compact 240x240 JPEG data URI so avatars
+ * persist in TiDB Cloud across Render redeploys without bloating the DB.
+ */
+function buildAvatarDataUriFromBinary(string $binaryData, int $targetSize = 240): ?string {
+    if (!function_exists('imagecreatefromstring') || !function_exists('imagecreatetruecolor')) {
+        return null;
+    }
+
+    $src = @imagecreatefromstring($binaryData);
+    if (!$src) {
+        return null;
+    }
+
+    $srcW = imagesx($src);
+    $srcH = imagesy($src);
+    if ($srcW <= 0 || $srcH <= 0) {
+        imagedestroy($src);
+        return null;
+    }
+
+    // Center-crop to a square before resizing
+    $side = min($srcW, $srcH);
+    $cropX = (int)(($srcW - $side) / 2);
+    $cropY = (int)(($srcH - $side) / 2);
+
+    $dst = imagecreatetruecolor($targetSize, $targetSize);
+    $white = imagecolorallocate($dst, 255, 255, 255);
+    imagefill($dst, 0, 0, $white);
+
+    imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, $targetSize, $targetSize, $side, $side);
+
+    ob_start();
+    imagejpeg($dst, null, 82);
+    $jpegBytes = ob_get_clean();
+
+    imagedestroy($src);
+    imagedestroy($dst);
+
+    if ($jpegBytes === false || $jpegBytes === '') {
+        return null;
+    }
+
+    return 'data:image/jpeg;base64,' . base64_encode($jpegBytes);
+}
+
+$avatarValue = 'images/default_avatar.png';
 
 if (!empty($_FILES['photo_file']['name']) && $_FILES['photo_file']['error'] === UPLOAD_ERR_OK) {
     $tmpPath = $_FILES['photo_file']['tmp_name'];
-    $ext = strtolower(pathinfo($_FILES['photo_file']['name'], PATHINFO_EXTENSION));
-    $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+    $fileSize = (int)($_FILES['photo_file']['size'] ?? 0);
 
-    if (in_array($ext, $allowedExts, true)) {
-        $fileName = 'rev_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-        $destPath = $uploadDir . '/' . $fileName;
-        if (move_uploaded_file($tmpPath, $destPath)) {
-            $avatarDbPath = 'images/reviews/' . $fileName;
+    if ($fileSize > 0 && $fileSize <= 6 * 1024 * 1024 && is_uploaded_file($tmpPath)) {
+        $rawBytes = file_get_contents($tmpPath);
+        if ($rawBytes !== false) {
+            $processed = buildAvatarDataUriFromBinary($rawBytes);
+            if ($processed !== null) {
+                $avatarValue = $processed;
+            }
         }
     }
-} elseif ($cameraData !== '' && preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/', $cameraData, $matches)) {
-    $ext = $matches[1] === 'jpeg' ? 'jpg' : $matches[1];
+} elseif ($cameraData !== '' && preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i', $cameraData, $matches)) {
     $decoded = base64_decode($matches[2], true);
-    if ($decoded !== false && strlen($decoded) <= 5 * 1024 * 1024) {
-        $fileName = 'cam_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-        $destPath = $uploadDir . '/' . $fileName;
-        if (file_put_contents($destPath, $decoded) !== false) {
-            $avatarDbPath = 'images/reviews/' . $fileName;
+    if ($decoded !== false && strlen($decoded) <= 6 * 1024 * 1024) {
+        $processed = buildAvatarDataUriFromBinary($decoded);
+        if ($processed !== null) {
+            $avatarValue = $processed;
         }
     }
 }
 
-$safeName   = mysqli_real_escape_string($connection, $userName);
-$safeReview = mysqli_real_escape_string($connection, $reviewText);
-$safeAvatar = mysqli_real_escape_string($connection, $avatarDbPath);
+try {
+    $stmt = $connection->prepare(
+        'INSERT INTO reviews (user_name, rating, review_text, avatar_path) VALUES (?, ?, ?, ?)'
+    );
+    $stmt->bind_param('siss', $userName, $rating, $reviewText, $avatarValue);
+    $stmt->execute();
+    $stmt->close();
+    $connection->close();
 
-$sql = "INSERT INTO reviews (user_name, rating, review_text, avatar_path)
-        VALUES ('$safeName', $rating, '$safeReview', '$safeAvatar')";
-
-if (mysqli_query($connection, $sql)) {
     header('Location: about.php?review_submitted=1#reviewsSection');
-} else {
+    exit;
+} catch (mysqli_sql_exception $e) {
+    error_log('submit_review.php insert failed: ' . $e->getMessage());
+    $connection->close();
     header('Location: about.php?review_error=db_error#addReviewSection');
+    exit;
 }
-exit;
