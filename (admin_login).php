@@ -6,14 +6,15 @@
       exit;
    }
 
-   $admin_pass = 'AbanSaudiOdysseyTechSpark2026';
+   $admin_pass = getenv('ADMIN_PASS') ?: 'AbanSaudiOdysseyTechSpark2026';
    $error = '';
 
    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $username = trim($_POST['username'] ?? '');
       $password = $_POST['password'] ?? '';
 
-      if ($username !== '' && $password === $admin_pass) {
+      if ($username !== '' && hash_equals($admin_pass, $password)) {
+         session_regenerate_id(true);
          $_SESSION['admin_logged_in'] = true;
          $_SESSION['admin_username'] = $username;
          header('location:(admin_panel).php');
@@ -159,7 +160,7 @@
       <?php include '(language_switcher).php'; ?>
 
       <?php if ($error !== ''): ?>
-         <div class="error-msg"><?= htmlspecialchars($error) ?></div>
+         <div class="error-msg"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></div>
       <?php endif; ?>
 
       <form action="(admin_login).php" method="post">
@@ -178,7 +179,5 @@
 
       <a href="home.php" class="back-link">← Back to Home</a>
    </div>
-   <script>
-   </script>
 </body>
 </html>
