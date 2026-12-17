@@ -279,10 +279,14 @@
                method: 'POST',
                body: formData
             })
-            .then((res) => res.text())
-            .then((data) => {
-               if (data.trim() !== '') {
-                  alert('Server message: ' + data.trim());
+            .then(async (res) => {
+               const data = (await res.text()).trim();
+               if (!res.ok) {
+                  alert(data || 'Could not submit your question. Please try again.');
+                  return;
+               }
+               if (data !== '') {
+                  alert('Server message: ' + data);
                } else {
                   alert('Thank you! You have successfully submitted your question to Aban’s Saudi Odyssey.');
                }
