@@ -229,9 +229,17 @@
                     <?php
                         $starCount = max(1, min(5, (int)($rev['rating'] ?? 5)));
                         $avatarSrc = trim((string)($rev['avatar_path'] ?? ''));
-                        if ($avatarSrc === '') {
+                        $isValidAvatar = (
+                            $avatarSrc !== '' &&
+                            (
+                                preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+\/=]+$/', $avatarSrc) ||
+                                preg_match('/^[a-zA-Z0-9_\-\/\.]+$/', $avatarSrc)
+                            )
+                        );
+                        if (!$isValidAvatar) {
                             $avatarSrc = 'images/default_avatar.png';
                         }
+                        $reviewerName = htmlspecialchars((string)($rev['user_name'] ?? 'Traveller'), ENT_QUOTES, 'UTF-8');
                     ?>
                     <div class="swiper-slide slide">
                         <div class="stars">
@@ -240,9 +248,9 @@
                             <?php endfor; ?>
                         </div>
                         <p><?= htmlspecialchars((string)($rev['review_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
-                        <h3><?= htmlspecialchars((string)($rev['user_name'] ?? 'Traveller'), ENT_QUOTES, 'UTF-8') ?></h3>
+                        <h3><?= $reviewerName ?></h3>
                         <span>Traveller</span>
-                        <img src="<?= htmlspecialchars($avatarSrc, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars((string)($rev['user_name'] ?? 'Traveller'), ENT_QUOTES, 'UTF-8') ?>">
+                        <img src="<?= htmlspecialchars($avatarSrc, ENT_QUOTES, 'UTF-8') ?>" alt="<?= $reviewerName ?>">
                     </div>
                 <?php endforeach; ?>
 
@@ -331,7 +339,11 @@
             <h2>Leave Your Review</h2>
 
             <?php if (isset($_GET['review_error'])): ?>
-                <div class="review-notice error">Please fill in your name and review before submitting.</div>
+                <div class="review-notice error">
+                    <?= $_GET['review_error'] === 'db_error'
+                        ? 'Could not save your review right now. Please try again.'
+                        : 'Please fill in your name and review before submitting.' ?>
+                </div>
             <?php endif; ?>
 
             <form action="submit_review.php" method="post" enctype="multipart/form-data" id="reviewForm">
