@@ -169,6 +169,11 @@
             <a href="https://www.instagram.com/p/DXEG0-TjGAI/"> <i class="fab fa-instagram"></i> instagram </a>
             <a href="https://www.linkedin.com/company/al-yasmin-international-school/home/"> <i class="fab fa-linkedin"></i> LinkedIn </a>
          </div>
+         <div class="box">
+            <h3>download the app</h3>
+            <a href="download.php?type=computer"> <i class="fas fa-desktop"></i> download for computer </a>
+            <a href="download.php?type=phone"> <i class="fas fa-mobile-alt"></i> download for phone </a>
+         </div>
       </div>
       <div class="credit"> created by <span>Aban Adam Syed Gavasker Hyder</span> | all rights reserved! </div>
    </section>
