@@ -1,79 +1,115 @@
 <?php
-$releasesBase = 'https://github.com/sajidha14-cloud/aban-saudi-odyssey-app/releases/latest';
+$repoReleasesUrl = 'https://github.com/sajidha14-cloud/aban-saudi-odyssey-app/releases';
+$downloadBase    =$repoReleasesUrl . '/download';
+
+// Add new release versions at the top when you publish future v* tags
+$releases = [
+   'v1.0.0' => [
+      'label' => 'v1.0.0 (Latest)',
+      'notes' => 'Initial multi-platform release of Aban’s Saudi Odyssey.',
+      'files' => [
+         'windows' => 'AbanSaudiOdyssey-windows.zip',
+         'macos'   => 'AbanSaudiOdyssey-macos.zip',
+         'linux'   => 'AbanSaudiOdyssey-linux.tar.gz',
+         'android' => 'AbanSaudiOdyssey-android.apk',
+         'ios'     => null, // Optional: add a TestFlight URL when available
+      ],
+   ],
+];
+
+$versionKeys   = array_keys($releases);
+$latestVersion =$versionKeys[0] ?? 'v1.0.0';
+
+$version = trim($_GET['version'] ?? $latestVersion);
+if (!isset($releases[$version])) {
+   $version =$latestVersion;
+}
+$currentRelease = $releases[$version];
 
 $type     = strtolower(trim($_GET['type'] ?? ''));
 $platform = strtolower(trim($_GET['platform'] ?? ''));
 
 $platforms = [
    'windows' => [
-      'group'       => 'computer',
-      'title'       => 'Windows',
-      'icon'        => 'fab fa-windows',
-      'file_label'  => 'Download for Windows (.exe / .zip)',
-      'url'         => $releasesBase,
-      'steps'       => [
-         'Click the download button above to open the latest GitHub Release.',
-         'Download the Windows installer (.exe) or archive (.zip).',
-         'If .zip, right-click the file and choose "Extract All...".',
-         'Run the installer. If Windows SmartScreen appears, click "More info" → "Run anyway".',
-         'Open Aban’s Saudi Odyssey from your Start Menu or Desktop.'
-      ]
+      'group'      => 'computer',
+      'title'      => 'Windows',
+      'icon'       => 'fab fa-windows',
+      'file_label' => "Download Windows ($version)",
+      'steps'      => [
+         "Click the download button to get AbanSaudiOdyssey-windows.zip for $version.",
+         'Right-click the downloaded .zip file and select "Extract All...".',
+         'Open the extracted folder and run the app executable.',
+         'If Windows SmartScreen appears, click "More info" → "Run anyway".',
+      ],
    ],
    'macos' => [
-      'group'       => 'computer',
-      'title'       => 'macOS',
-      'icon'        => 'fab fa-apple',
-      'file_label'  => 'Download for macOS (.dmg / .zip)',
-      'url'         => $releasesBase,
-      'steps'       => [
-         'Click the download button above to open the latest GitHub Release.',
-         'Download the macOS package (.dmg or .zip).',
-         'Open the .dmg and drag Aban’s Saudi Odyssey into your Applications folder.',
-         'On first launch, if macOS blocks an unidentified developer, right-click the app in Applications and click "Open", then confirm "Open".'
-      ]
+      'group'      => 'computer',
+      'title'      => 'macOS',
+      'icon'       => 'fab fa-apple',
+      'file_label' => "Download macOS ($version)",
+      'steps'      => [
+         "Click the download button to get AbanSaudiOdyssey-macos.zip for $version.",
+         'Double-click the .zip file to extract the .app bundle.',
+         'Drag the app into your Applications folder.',
+         'On first launch, right-click → "Open" if macOS warns about an unidentified developer.',
+      ],
    ],
    'linux' => [
-      'group'       => 'computer',
-      'title'       => 'Linux',
-      'icon'        => 'fab fa-linux',
-      'file_label'  => 'Download for Linux (.AppImage / .tar.gz)',
-      'url'         => $releasesBase,
-      'steps'       => [
-         'Click the download button above to open the latest GitHub Release.',
-         'Download the Linux bundle (.AppImage or .tar.gz).',
-         'For .AppImage: open a terminal in your Downloads folder and run: chmod +x AbanSaudiOdyssey*.AppImage',
-         'Double-click the file or run it from the terminal to launch.'
-      ]
+      'group'      => 'computer',
+      'title'      => 'Linux',
+      'icon'       => 'fab fa-linux',
+      'file_label' => "Download Linux ($version)",
+      'steps'      => [
+         "Click the download button to get AbanSaudiOdyssey-linux.tar.gz for $version.",
+         'Extract the archive: tar -xzf AbanSaudiOdyssey-linux.tar.gz',
+         'Run the extracted app binary from your file manager or terminal.',
+      ],
    ],
    'android' => [
-      'group'       => 'phone',
-      'title'       => 'Android',
-      'icon'        => 'fab fa-android',
-      'file_label'  => 'Download for Android (.apk)',
-      'url'         => $releasesBase,
-      'steps'       => [
-         'Click the download button above on your Android phone.',
-         'Download the latest .apk file from GitHub Releases.',
-         'Open the downloaded .apk from your Notifications or Files app.',
-         'If prompted, tap "Settings" and allow "Install from this source" for your browser or Files app.',
-         'Tap "Install", then open Aban’s Saudi Odyssey from your home screen.'
-      ]
+      'group'      => 'phone',
+      'title'      => 'Android',
+      'icon'       => 'fab fa-android',
+      'file_label' => "Download Android APK ($version)",
+      'steps'      => [
+         "Click the download button on your Android device to get the $version .apk.",
+         'Open the file from your Notifications or Downloads folder.',
+         'If prompted, allow "Install from this source" for your browser or Files app, then tap Install.',
+      ],
    ],
    'ios' => [
-      'group'       => 'phone',
-      'title'       => 'iPhone / iPad (iOS)',
-      'icon'        => 'fab fa-apple',
-      'file_label'  => 'View iOS Release / Instructions',
-      'url'         => $releasesBase,
-      'steps'       => [
-         'iOS requires apps to be installed via the App Store, TestFlight, or a signed build.',
-         'If a TestFlight link is listed in the GitHub Release, install TestFlight from the App Store first and tap the invite link.',
-         'If no iOS build is uploaded yet, you can still use the full live site in Safari and tap Share → "Add to Home Screen".'
-      ]
+      'group'      => 'phone',
+      'title'      => 'iPhone / iPad (iOS)',
+      'icon'       => 'fab fa-apple',
+      'file_label' => "View iOS Release ($version)",
+      'steps'      => [
+         'Direct .ipa sideloading is not available without a signed distribution build.',
+         'Check the GitHub Release notes for any TestFlight link, or open the live website in Safari and tap Share → "Add to Home Screen".',
+      ],
    ],
 ];
 
-$active = isset($platforms[$platform]) ? $platforms[$platform] : null;
+function getPlatformDownloadUrl(
+   string $version,
+   string $platform,
+   array $release,
+   string $downloadBase,
+   string $repoReleasesUrl
+): string {
+   $asset = $release['files'][$platform] ?? null;
+   if (is_string($asset) &&$asset !== '') {
+      if (preg_match('#^https?://#i', $asset)) {
+         return $asset;
+      }
+      return $downloadBase . '/' . rawurlencode($version) . '/' . rawurlencode($asset);
+   }
+   return $repoReleasesUrl . '/tag/' . rawurlencode($version);
+}
+
+function buildDownloadUrl(array $params): string {$filtered = array_filter($params, static fn($v) => $v !== null &&$v !== '');
+   return 'download.php' . ($filtered ? '?' . http_build_query($filtered) : '');
+}
+
+$active = $platforms[$platform] ?? null;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -85,9 +121,10 @@ $active = isset($platforms[$platform]) ? $platforms[$platform] : null;
    <link rel="stylesheet" href="css/style.css">
    <style>
       .dl-section { padding: 4rem 9%; min-height: 60vh; }
-      .dl-heading { text-align: center; margin-bottom: 2.5rem; font-size: 3rem; color: #222; }
-      .dl-sub { text-align: center; margin-bottom: 3rem; font-size: 1.6rem; color: #555; }
-      .dl-tabs { display: flex; justify-content: center; gap: 1.2rem; margin-bottom: 3rem; flex-wrap: wrap; }
+      .dl-heading { text-align: center; margin-bottom: 1.5rem; font-size: 3rem; color: #222; }
+      .dl-sub { text-align: center; margin-bottom: 2rem; font-size: 1.6rem; color: #555; }
+      .dl-bar { display: flex; justify-content: center; align-items: center; gap: 1.2rem; margin-bottom: 2.5rem; flex-wrap: wrap; }
+      .dl-version-select { padding: 1rem 1.4rem; font-size: 1.5rem; border: 1px solid #ccc; border-radius: .5rem; background: #fff; }
       .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); gap: 2rem; }
       .dl-card { background: #fff; border: 1px solid #ddd; border-radius: .6rem; padding: 2.5rem; text-align: center; box-shadow: 0 .5rem 1rem rgba(0,0,0,.08); }
       .dl-card i { font-size: 4rem; color: #8e44ad; margin-bottom: 1.2rem; }
@@ -114,48 +151,50 @@ $active = isset($platforms[$platform]) ? $platforms[$platform] : null;
 
 <section class="dl-section">
    <h1 class="dl-heading">Download the App</h1>
+   <p class="dl-sub"><?= htmlspecialchars($currentRelease['notes']) ?></p>
+
+   <form method="get" action="download.php" class="dl-bar">
+      <?php if ($type !== ''): ?>
+         <input type="hidden" name="type" value="<?= htmlspecialchars($type) ?>">
+      <?php endif; ?>
+      <?php if ($platform !== ''): ?>
+         <input type="hidden" name="platform" value="<?= htmlspecialchars($platform) ?>">
+      <?php endif; ?>
+      <label for="version" style="font-size:1.5rem; color:#333;">Version:</label>
+      <select id="version" name="version" class="dl-version-select" onchange="this.form.submit()">
+         <?php foreach ($releases as $verKey =>$verInfo): ?>
+            <option value="<?= htmlspecialchars($verKey) ?>" <?= $verKey ===$version ? 'selected' : '' ?>>
+               <?= htmlspecialchars($verInfo['label'] ?? $verKey) ?>
+            </option>
+         <?php endforeach; ?>
+      </select>
+      <a href="<?= htmlspecialchars(buildDownloadUrl(['version' => $version, 'type' => 'computer'])) ?>" class="btn">
+         <i class="fas fa-desktop"></i> Computer
+      </a>
+      <a href="<?= htmlspecialchars(buildDownloadUrl(['version' => $version, 'type' => 'phone'])) ?>" class="btn">
+         <i class="fas fa-mobile-alt"></i> Phone
+      </a>
+      <a href="<?= htmlspecialchars(buildDownloadUrl(['version' => $version])) ?>" class="btn">All</a>
+   </form>
 
    <?php if ($active): ?>
+      <?php $downloadUrl = getPlatformDownloadUrl($version, $platform,$currentRelease, $downloadBase,$repoReleasesUrl); ?>
       <div class="dl-detail">
          <h2><i class="<?= htmlspecialchars($active['icon']) ?>"></i> <?= htmlspecialchars($active['title']) ?></h2>
          <p style="font-size:1.6rem; color:#555; margin-bottom:1.5rem;">
-            Follow these steps to download and install <strong>Aban's Saudi Odyssey</strong> on <?= htmlspecialchars($active['title']) ?>.
+            Release <strong><?= htmlspecialchars($version) ?></strong> — follow the steps below to install.
          </p>
-         <a href="<?= htmlspecialchars($active['url']) ?>" target="_blank" rel="noopener" class="btn">
+         <a href="<?= htmlspecialchars($downloadUrl) ?>" target="_blank" rel="noopener" class="btn">
             <i class="fas fa-download"></i> <?= htmlspecialchars($active['file_label']) ?>
          </a>
          <ol class="dl-steps">
-            <?php foreach ($active['steps'] as $step): ?>
+            <?php foreach ($active['steps'] as$step): ?>
                <li><?= htmlspecialchars($step) ?></li>
             <?php endforeach; ?>
          </ol>
-         <a class="dl-back" href="download.php?type=<?= htmlspecialchars($active['group']) ?>">
+         <a class="dl-back" href="<?= htmlspecialchars(buildDownloadUrl(['version' => $version, 'type' =>$active['group']])) ?>">
             <i class="fas fa-arrow-left"></i> Back to <?= htmlspecialchars(ucfirst($active['group'])) ?> options
          </a>
       </div>
    <?php else: ?>
-      <p class="dl-sub">Choose your device type and platform to get the app and installation instructions.</p>
-
-      <div class="dl-tabs">
-         <a href="download.php?type=computer" class="btn"><i class="fas fa-desktop"></i> Computer</a>
-         <a href="download.php?type=phone" class="btn"><i class="fas fa-mobile-alt"></i> Phone</a>
-         <a href="download.php" class="btn">All Platforms</a>
-      </div>
-
-      <div class="dl-grid">
-         <?php foreach ($platforms as $key => $info): ?>
-            <?php if ($type === '' || $info['group'] === $type): ?>
-               <div class="dl-card">
-                  <i class="<?= htmlspecialchars($info['icon']) ?>"></i>
-                  <h3><?= htmlspecialchars($info['title']) ?></h3>
-                  <a href="download.php?platform=<?= htmlspecialchars($key) ?>" class="btn">Get <?= htmlspecialchars($info['title']) ?></a>
-               </div>
-            <?php endif; ?>
-         <?php endforeach; ?>
-      </div>
-   <?php endif; ?>
-</section>
-
-<script src="js/script.js"></script>
-</body>
-</html>
+      <div class="dl-grid
