@@ -80,12 +80,13 @@ $platforms = [
       'group'      => 'phone',
       'title'      => 'iPhone / iPad (iOS)',
       'icon'       => 'fab fa-apple',
-      'file_label' => "Open Web App / Release Notes ($version)",
+      'file_label' => "Download iOS Release ($version)",
       'steps'      => [
-         'Open Aban’s Saudi Odyssey in Safari on your iPhone or iPad (direct .ipa downloads cannot be installed from a website without an Apple Developer signing setup).',
-         'Tap the Share button (square with an up arrow) at the bottom or top of Safari.',
-         'Scroll down and tap "Add to Home Screen", then tap "Add" to launch it like a native app.',
-         'If a TestFlight beta link is listed in the GitHub Release notes for ' . $version . ', install TestFlight from the App Store first and open that invite link.',
+         'Enable Developer Mode on your iPhone or iPad: open Settings → Privacy & Security → Developer Mode, turn it on, and restart your device when prompted.',
+         'Download the ' . $version . ' iOS build (.ipa) or open the TestFlight invite link from the GitHub Release page.',
+         'If installing via sideloading, sign the .ipa with your Apple ID or developer certificate using a signing tool (such as Xcode, AltStore, or Sideloadly) on your computer.',
+         'On your iPhone/iPad, open Settings → General → VPN & Device Management, tap your developer profile, and tap "Trust" so the app can launch.',
+         'Return to your Home Screen and open Aban’s Saudi Odyssey.',
       ],
    ],
 ];
