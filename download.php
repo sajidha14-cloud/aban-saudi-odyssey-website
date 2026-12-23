@@ -80,13 +80,14 @@ $platforms = [
       'group'      => 'phone',
       'title'      => 'iPhone / iPad (iOS)',
       'icon'       => 'fab fa-apple',
-      'file_label' => "View iOS Release ($version)",
+      'file_label' => "Open Web App / Release Notes ($version)",
       'steps'      => [
-         'Direct .ipa sideloading is not available without a signed distribution build.',
-         'Check the GitHub Release notes for any TestFlight link, or open the live website in Safari and tap Share → "Add to Home Screen".',
+         'Open Aban’s Saudi Odyssey in Safari on your iPhone or iPad (direct .ipa downloads cannot be installed from a website without an Apple Developer signing setup).',
+         'Tap the Share button (square with an up arrow) at the bottom or top of Safari.',
+         'Scroll down and tap "Add to Home Screen", then tap "Add" to launch it like a native app.',
+         'If a TestFlight beta link is listed in the GitHub Release notes for ' . $version . ', install TestFlight from the App Store first and open that invite link.',
       ],
    ],
-];
 
 function getPlatformDownloadUrl(
    string $version,
