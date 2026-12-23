@@ -815,3 +815,24 @@ section{
         font-size: 3.5rem;
     }
 }
+
+/* Prevent horizontal scroll on mobile */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video, iframe { max-width: 100%; height: auto; }
+
+/* Responsive footer columns */
+.footer .box-container {
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+   gap: 2rem;
+}
+
+@media (max-width: 768px) {
+   html { font-size: 55%; }
+   .header { padding: 1.5rem 2rem; }
+}
+
+@media (max-width: 450px) {
+   html { font-size: 50%; }
+   .btn { padding: 1rem 2rem; font-size: 1.5rem; }
+}
