@@ -76,7 +76,7 @@ $platforms = [
          'If prompted, allow "Install from this source" for your browser or Files app, then tap Install.',
       ],
    ],
-   'ios' => [
+'ios' => [
       'group'      => 'phone',
       'title'      => 'iPhone / iPad (iOS)',
       'icon'       => 'fab fa-apple',
@@ -88,6 +88,7 @@ $platforms = [
          'If a TestFlight beta link is listed in the GitHub Release notes for ' . $version . ', install TestFlight from the App Store first and open that invite link.',
       ],
    ],
+];
 
 function getPlatformDownloadUrl(
    string $version,
