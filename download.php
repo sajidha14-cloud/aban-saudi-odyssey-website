@@ -124,20 +124,27 @@ $active = $platforms[$platform] ?? null;
    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
    <link rel="stylesheet" href="css/style.css">
    <style>
-      .dl-section { padding: 4rem 9%; min-height: 60vh; }
-      .dl-heading { text-align: center; margin-bottom: 1.5rem; font-size: 3rem; color: #222; }
-      .dl-sub { text-align: center; margin-bottom: 2rem; font-size: 1.6rem; color: #555; }
-      .dl-bar { display: flex; justify-content: center; align-items: center; gap: 1.2rem; margin-bottom: 2.5rem; flex-wrap: wrap; }
-      .dl-version-select { padding: 1rem 1.4rem; font-size: 1.5rem; border: 1px solid #ccc; border-radius: .5rem; background: #fff; }
-      .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); gap: 2rem; }
-      .dl-card { background: #fff; border: 1px solid #ddd; border-radius: .6rem; padding: 2.5rem; text-align: center; box-shadow: 0 .5rem 1rem rgba(0,0,0,.08); }
-      .dl-card i { font-size: 4rem; color: #8e44ad; margin-bottom: 1.2rem; }
-      .dl-card h3 { font-size: 2.2rem; color: #222; margin-bottom: 1rem; }
-      .dl-detail { max-width: 72rem; margin: 0 auto; background: #fff; border: 1px solid #ddd; border-radius: .6rem; padding: 3rem; box-shadow: 0 .5rem 1rem rgba(0,0,0,.08); }
-      .dl-detail h2 { font-size: 2.6rem; margin-bottom: 1rem; color: #222; }
-      .dl-steps { margin: 2rem 0; padding-left: 2.2rem; font-size: 1.6rem; line-height: 1.8; color: #333; }
-      .dl-steps li { margin-bottom: .8rem; }
-      .dl-back { display: inline-block; margin-top: 1.5rem; font-size: 1.5rem; color: #8e44ad; }
+      .dl-section { padding: 3rem 5%; min-height: 60vh; }
+.dl-heading { text-align: center; margin-bottom: 1.2rem; font-size: clamp(2.2rem, 5vw, 3.2rem); color: #222; }
+.dl-sub { text-align: center; margin-bottom: 2rem; font-size: clamp(1.4rem, 2.5vw, 1.7rem); color: #555; }
+.dl-bar { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-bottom: 2.5rem; flex-wrap: wrap; }
+.dl-version-select { padding: 1rem 1.4rem; font-size: 1.5rem; border: 1px solid #ccc; border-radius: .5rem; background: #fff; max-width: 100%; }
+.dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.8rem; }
+.dl-card { background: #fff; border: 1px solid #ddd; border-radius: .6rem; padding: 2.2rem 1.6rem; text-align: center; box-shadow: 0 .5rem 1rem rgba(0,0,0,.08); }
+.dl-card i { font-size: 3.6rem; color: #8e44ad; margin-bottom: 1.2rem; }
+.dl-card h3 { font-size: 2rem; color: #222; margin-bottom: 1rem; }
+.dl-detail { max-width: 72rem; width: 100%; margin: 0 auto; background: #fff; border: 1px solid #ddd; border-radius: .6rem; padding: clamp(1.8rem, 4vw, 3rem); box-shadow: 0 .5rem 1rem rgba(0,0,0,.08); }
+.dl-detail h2 { font-size: clamp(2rem, 4vw, 2.6rem); margin-bottom: 1rem; color: #222; }
+.dl-steps { margin: 1.8rem 0; padding-left: 2rem; font-size: clamp(1.4rem, 2.5vw, 1.6rem); line-height: 1.7; color: #333; overflow-wrap: break-word; }
+.dl-steps li { margin-bottom: .9rem; }
+.dl-back { display: inline-block; margin-top: 1.5rem; font-size: 1.5rem; color: #8e44ad; }
+
+@media (max-width: 600px) {
+   .dl-section { padding: 2.5rem 1.5rem; }
+   .dl-bar { flex-direction: column; align-items: stretch; }
+   .dl-bar .btn, .dl-version-select { width: 100%; text-align: center; }
+   .dl-card .btn, .dl-detail .btn { width: 100%; text-align: center; }
+}
    </style>
 </head>
 <body>
