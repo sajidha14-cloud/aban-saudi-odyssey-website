@@ -1,6 +1,6 @@
 <?php
 $repoReleasesUrl = 'https://github.com/sajidha14-cloud/aban-saudi-odyssey-app/releases';
-$downloadBase    =$repoReleasesUrl . '/download';
+$downloadBase    = $repoReleasesUrl . '/download';
 
 // Add new release versions at the top when you publish future v* tags
 $releases = [
@@ -18,11 +18,11 @@ $releases = [
 ];
 
 $versionKeys   = array_keys($releases);
-$latestVersion =$versionKeys[0] ?? 'v1.0.0';
+$latestVersion = $versionKeys[0] ?? 'v1.0.0';
 
 $version = trim($_GET['version'] ?? $latestVersion);
 if (!isset($releases[$version])) {
-   $version =$latestVersion;
+   $version = $latestVersion;
 }
 $currentRelease = $releases[$version];
 
@@ -96,7 +96,7 @@ function getPlatformDownloadUrl(
    string $repoReleasesUrl
 ): string {
    $asset = $release['files'][$platform] ?? null;
-   if (is_string($asset) &&$asset !== '') {
+   if (is_string($asset) && $asset !== '') {
       if (preg_match('#^https?://#i', $asset)) {
          return $asset;
       }
@@ -105,7 +105,8 @@ function getPlatformDownloadUrl(
    return $repoReleasesUrl . '/tag/' . rawurlencode($version);
 }
 
-function buildDownloadUrl(array $params): string {$filtered = array_filter($params, static fn($v) => $v !== null &&$v !== '');
+function buildDownloadUrl(array $params): string {
+   $filtered = array_filter($params, static fn($v) => $v !== null && $v !== '');
    return 'download.php' . ($filtered ? '?' . http_build_query($filtered) : '');
 }
 
@@ -162,8 +163,8 @@ $active = $platforms[$platform] ?? null;
       <?php endif; ?>
       <label for="version" style="font-size:1.5rem; color:#333;">Version:</label>
       <select id="version" name="version" class="dl-version-select" onchange="this.form.submit()">
-         <?php foreach ($releases as $verKey =>$verInfo): ?>
-            <option value="<?= htmlspecialchars($verKey) ?>" <?= $verKey ===$version ? 'selected' : '' ?>>
+         <?php foreach ($releases as $verKey => $verInfo): ?>
+            <option value="<?= htmlspecialchars($verKey) ?>" <?= $verKey === $version ? 'selected' : '' ?>>
                <?= htmlspecialchars($verInfo['label'] ?? $verKey) ?>
             </option>
          <?php endforeach; ?>
@@ -178,7 +179,7 @@ $active = $platforms[$platform] ?? null;
    </form>
 
    <?php if ($active): ?>
-      <?php $downloadUrl = getPlatformDownloadUrl($version, $platform,$currentRelease, $downloadBase,$repoReleasesUrl); ?>
+      <?php $downloadUrl = getPlatformDownloadUrl($version, $platform, $currentRelease, $downloadBase, $repoReleasesUrl); ?>
       <div class="dl-detail">
          <h2><i class="<?= htmlspecialchars($active['icon']) ?>"></i> <?= htmlspecialchars($active['title']) ?></h2>
          <p style="font-size:1.6rem; color:#555; margin-bottom:1.5rem;">
@@ -188,13 +189,76 @@ $active = $platforms[$platform] ?? null;
             <i class="fas fa-download"></i> <?= htmlspecialchars($active['file_label']) ?>
          </a>
          <ol class="dl-steps">
-            <?php foreach ($active['steps'] as$step): ?>
+            <?php foreach ($active['steps'] as $step): ?>
                <li><?= htmlspecialchars($step) ?></li>
             <?php endforeach; ?>
          </ol>
-         <a class="dl-back" href="<?= htmlspecialchars(buildDownloadUrl(['version' => $version, 'type' =>$active['group']])) ?>">
+         <a class="dl-back" href="<?= htmlspecialchars(buildDownloadUrl(['version' => $version, 'type' => $active['group']])) ?>">
             <i class="fas fa-arrow-left"></i> Back to <?= htmlspecialchars(ucfirst($active['group'])) ?> options
          </a>
       </div>
    <?php else: ?>
-      <div class="dl-grid
+      <div class="dl-grid">
+         <?php foreach ($platforms as $key => $info): ?>
+            <?php if ($type === '' || $info['group'] === $type): ?>
+               <?php $cardUrl = getPlatformDownloadUrl($version, $key, $currentRelease, $downloadBase, $repoReleasesUrl); ?>
+               <div class="dl-card">
+                  <i class="<?= htmlspecialchars($info['icon']) ?>"></i>
+                  <h3><?= htmlspecialchars($info['title']) ?></h3>
+                  <div style="display:flex; gap:.8rem; justify-content:center; flex-wrap:wrap;">
+                     <a href="<?= htmlspecialchars(buildDownloadUrl(['version' => $version, 'platform' => $key])) ?>" class="btn">
+                        Guide &amp; Steps
+                     </a>
+                     <a href="<?= htmlspecialchars($cardUrl) ?>" target="_blank" rel="noopener" class="btn">
+                        Direct (<?= htmlspecialchars($version) ?>)
+                     </a>
+                  </div>
+               </div>
+            <?php endif; ?>
+         <?php endforeach; ?>
+      </div>
+   <?php endif; ?>
+</section>
+
+<section class="footer">
+   <div class="box-container">
+      <div class="box">
+         <h3>quick links</h3>
+         <a href="home.php"> <i class="fas fa-angle-right"></i> home</a>
+         <a href="about.php"> <i class="fas fa-angle-right"></i> about</a>
+         <a href="package.php"> <i class="fas fa-angle-right"></i> package</a>
+         <a href="book.php"> <i class="fas fa-angle-right"></i> book</a>
+      </div>
+      <div class="box">
+         <h3>extra links</h3>
+         <a href="(ask_questions).php"> <i class="fas fa-angle-right"></i> ask questions</a>
+         <a href="about.php"> <i class="fas fa-angle-right"></i> about us</a>
+         <a href="(privacy policy).php"> <i class="fas fa-angle-right"></i> privacy policy</a>
+         <a href="(terms_of_use).php"> <i class="fas fa-angle-right"></i> terms of use</a>
+      </div>
+      <div class="box">
+         <h3>contact info</h3>
+         <a href=""> <i class="fas fa-phone"></i> +966-12-114-1916 </a>
+         <a href=""> <i class="fas fa-phone"></i> +966-11-400-0000 </a>
+         <a href=""> <i class="fas fa-envelope"></i> abanssaudiodyssey@gmail.com </a>
+         <a href="https://www.google.com/maps/place/Riyad+Bank+ATM/@24.732917,46.8188418,17z/data=!3m1!4b1!4m6!3m5!1s0x3e2f01c59916a239:0x5cf0c8fcade9a693!8m2!3d24.7329121!4d46.8214167!16s%2Fg%2F11k7jqmpts!5m1!1e1?entry=ttu&g_ep=EgoyMDI2MTExMC4wIKXMDSoASAFQAw%3D%3D"> <i class="fas fa-map"></i> 2596 العريجاء, An Nasim Al Gharbi, Riyadh 14231 </a>
+      </div>
+      <div class="box">
+         <h3>follow us</h3>
+         <a href="https://www.facebook.com/ALYasmin/"> <i class="fab fa-facebook-f"></i> facebook </a>
+         <a href="https://x.com/ataaeduco/status/2008833007017455900"> <i class="fab fa-twitter"></i> twitter </a>
+         <a href="https://www.instagram.com/p/DXEG0-TjGAI/"> <i class="fab fa-instagram"></i> instagram </a>
+         <a href="https://www.linkedin.com/company/al-yasmin-international-school/home/"> <i class="fab fa-linkedin"></i> LinkedIn </a>
+      </div>
+      <div class="box">
+         <h3>download the app</h3>
+         <a href="download.php?type=computer"> <i class="fas fa-desktop"></i> download for computer </a>
+         <a href="download.php?type=phone"> <i class="fas fa-mobile-alt"></i> download for phone </a>
+      </div>
+   </div>
+   <div class="credit"> created by <span>Aban Adam Syed Gavasker Hyder</span> | all rights reserved! </div>
+</section>
+
+<script src="js/script.js"></script>
+</body>
+</html>
